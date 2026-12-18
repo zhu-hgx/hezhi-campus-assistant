@@ -10,7 +10,7 @@
   <script>
     /* 所有可配置信息集中在这里；缺失的链接、群号、邮箱保持 TODO。 */
     const APP_CONFIG = {
-      version: "0.10.0",
+      version: "0.11.0",
       apkSize: "约 59.4 MB",
       defaultTheme: "dark",
       repoUrl: "https://github.com/zhu-hgx/hezhi-campus-assistant",
@@ -25,7 +25,7 @@
           name: "GitHub Releases",
           domain: "github.com",
           desc: "官方发布页 · 当前可用",
-          url: "https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.10.0/hezhi-assistant-0.10.0.apk",
+          url: "https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.11.0/hezhi-assistant-0.11.0.apk",
           available: true
         },
         {
@@ -62,6 +62,15 @@
         }
       ],
       changelog: [
+        {
+          version: "0.11.0",
+          items: [
+            "首次设置第二页改为输入学号和密码，直连学校统一身份认证获取课表。",
+            "课程操作页新增「学号密码获取课表」，并保留「网页登录获取课表」备用入口。",
+            "学号、密码与会话 Cookie 使用 Android Keystore 加密保存，会话失效可自动重新登录。",
+            "隐私说明与免责声明同步更新，升级后首次启动会重新确认。"
+          ]
+        },
         {
           version: "0.10.0",
           items: [
@@ -2022,15 +2031,15 @@
             <div class="feature-icon">
               <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
             </div>
-            <h3>官方页面登录，凭据不保存</h3>
-            <p>通过学校统一身份认证 + WebVPN 读取教务；学号、密码只在官方页面输入。</p>
+            <h3>学号密码直连，凭据本机加密</h3>
+            <p>输入学号和统一身份认证密码读取教务课表，也保留官方网页登录备用；学号、密码与会话 Cookie 使用 Android Keystore 加密保存。</p>
           </article>
           <article class="feature-card">
             <div class="feature-icon">
               <svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg>
             </div>
             <h3>课表多来源读取与校正</h3>
-            <p>教务页面读取、图片 OCR 导入和手动添加，支持按周过滤与课程校正。</p>
+            <p>教务直连、网页读取、图片 OCR 导入和手动添加，支持按周过滤与课程校正。</p>
           </article>
           <article class="feature-card">
             <div class="feature-icon">
@@ -2051,7 +2060,7 @@
               <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
             </div>
             <h3>零自建后端 · 会话本地存储</h3>
-            <p>账号密码不保存；平台中心、胖乖生活和云运动会话使用 Android Keystore 加密，数据不上传自建服务器。</p>
+            <p>直连教务的学号密码仅加密保存在本机；平台中心、胖乖生活和云运动会话使用 Android Keystore 加密，数据不上传自建服务器。</p>
           </article>
           <article class="feature-card">
             <div class="feature-icon">
@@ -2201,7 +2210,7 @@
       </p>
       <p class="disclaimer">
         个人独立开发，仅用于学习交流；与合肥职业技术学院及各相关平台无隶属关系；应用免费、无广告、无会员；
-        首次启动需阅读并同意隐私说明与免责声明；账号密码不保存，登录态仅保存在本机；如学校或相关权利人认为内容不妥，可联系下架。
+        首次启动需阅读并同意隐私说明与免责声明；直连教务的学号密码使用 Android Keystore 加密保存在本机，登录态仅保存在本机；如学校或相关权利人认为内容不妥，可联系下架。
       </p>
     </footer>
   </div>
