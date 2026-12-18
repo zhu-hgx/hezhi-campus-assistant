@@ -2,10 +2,7 @@ package com.hezhi.assistant.ui
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.ContentValues
 import android.content.Context
-import android.os.Build
-import android.provider.MediaStore
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -214,9 +211,6 @@ fun DiagnosticsGroup(viewModel: MainViewModel) {
                         onCopy = {
                             copyReport(context, report!!)
                         },
-                        onExport = {
-                            exportReport(context, report!!)
-                        },
                     )
                 }
             }
@@ -259,7 +253,7 @@ fun DiagnosticsGroup(viewModel: MainViewModel) {
                 }
                 diagReport?.let { diagnostic ->
                     Spacer(Modifier.height(12.dp))
-                    CalloutBox("诊断完成。可复制或导出完整报告；报告仅保存在本机。", tone = CalloutTone.Success)
+                    CalloutBox("诊断完成。可复制完整报告；报告仅保存在本机。", tone = CalloutTone.Success)
                     Spacer(Modifier.height(8.dp))
                     GlassSurface(
                         modifier = Modifier.fillMaxWidth(),
@@ -285,13 +279,6 @@ fun DiagnosticsGroup(viewModel: MainViewModel) {
                                 color = HezhiColors.Ink,
                             )
                         }
-                        TextButton(onClick = { exportDiagnosticReport(context, diagnostic) }) {
-                            Text(
-                                "导出到下载/DSH-Go",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = HezhiColors.Ink,
-                            )
-                        }
                     }
                 }
             }
@@ -304,29 +291,6 @@ private fun copyDiagnosticReport(context: Context, report: DiagnosticReport) {
     Toast.makeText(context, "诊断报告已复制到剪贴板", Toast.LENGTH_SHORT).show()
 }
 
-private fun exportDiagnosticReport(context: Context, report: DiagnosticReport) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-        Toast.makeText(context, "当前系统版本不支持直接导出到下载目录", Toast.LENGTH_SHORT).show()
-        return
-    }
-    runCatching {
-        val name = "hezhi-diagnostics-${report.generatedAt}.txt"
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-            put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/DSH-Go")
-        }
-        val resolver = context.contentResolver
-        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-            ?: error("无法创建下载文件")
-        resolver.openOutputStream(uri)?.use { out ->
-            out.write(report.text.toByteArray(Charsets.UTF_8))
-        } ?: error("无法打开下载文件")
-        Toast.makeText(context, "已导出：Download/DSH-Go/$name", Toast.LENGTH_LONG).show()
-    }.onFailure {
-        Toast.makeText(context, "导出失败：${it.message ?: "未知错误"}", Toast.LENGTH_SHORT).show()
-    }
-}
 
 @Composable
 private fun AboutLine(
@@ -357,7 +321,6 @@ private fun SelfTestSummary(
     showRaw: Boolean,
     onToggleRaw: () -> Unit,
     onCopy: () -> Unit,
-    onExport: () -> Unit,
 ) {
     CalloutBox(
         text = if (report.passed) "自检通过：${report.checks.count { it.passed }}/${report.checks.size} 项通过（${report.elapsedMs} ms）"
@@ -432,9 +395,6 @@ private fun SelfTestSummary(
         TextButton(onClick = onCopy) {
             Text("复制报告 JSON", style = MaterialTheme.typography.labelMedium, color = HezhiColors.Ink)
         }
-        TextButton(onClick = onExport) {
-            Text("导出到下载/DSH-Go", style = MaterialTheme.typography.labelMedium, color = HezhiColors.Ink)
-        }
     }
     Text(
         text = "报告路径：${report.reportPath}",
@@ -450,28 +410,4 @@ private fun copyReport(context: Context, report: SelfTestReport) {
     val json = report.toJson().toString(2)
     cm?.setPrimaryClip(ClipData.newPlainText("合职助手自检报告", json))
     Toast.makeText(context, "自检报告 JSON 已复制到剪贴板", Toast.LENGTH_SHORT).show()
-}
-
-private fun exportReport(context: Context, report: SelfTestReport) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-        Toast.makeText(context, "当前系统版本不支持直接导出到下载目录", Toast.LENGTH_SHORT).show()
-        return
-    }
-    runCatching {
-        val name = "hezhi-selftest-${report.finishedAt}.json"
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-            put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/DSH-Go")
-        }
-        val resolver = context.contentResolver
-        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-            ?: error("无法创建下载文件")
-        resolver.openOutputStream(uri)?.use { out ->
-            out.write(report.toJson().toString(2).toByteArray(Charsets.UTF_8))
-        } ?: error("无法打开下载文件")
-        Toast.makeText(context, "已导出：Download/DSH-Go/$name", Toast.LENGTH_LONG).show()
-    }.onFailure {
-        Toast.makeText(context, "导出失败：${it.message ?: "未知错误"}", Toast.LENGTH_SHORT).show()
-    }
 }
