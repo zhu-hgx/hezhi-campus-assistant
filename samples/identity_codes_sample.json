@@ -1,0 +1,16 @@
+[
+  {
+    "platform": "菜鸟",
+    "code": "CN-2026-DEMO-0001",
+    "validUntil": "2026-12-31 23:59",
+    "boundAccount": "138****0000",
+    "note": "虚构演示身份码，不是真实凭证"
+  },
+  {
+    "platform": "拼多多",
+    "code": "PDD-DEMO-0002",
+    "validUntil": "长期",
+    "boundAccount": "学号 20260001",
+    "note": "虚构演示身份码"
+  }
+]

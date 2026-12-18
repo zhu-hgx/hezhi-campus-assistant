@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.hezhi.assistant.data.LocalStoreTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-16T21:49:51" hostname="localhost" time="0.022">
+  <properties/>
+  <testcase name="persistsRemainingDataTypesAcrossInstances" classname="com.hezhi.assistant.data.LocalStoreTest" time="0.017"/>
+  <testcase name="persistsSettingsAcrossInstances" classname="com.hezhi.assistant.data.LocalStoreTest" time="0.002"/>
+  <testcase name="emptyStoreReturnsEmptyLists" classname="com.hezhi.assistant.data.LocalStoreTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

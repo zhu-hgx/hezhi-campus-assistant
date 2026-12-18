@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.hezhi.assistant.timetable.TimetableParserTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-17T05:05:15" hostname="localhost" time="0.048">
+  <properties/>
+  <testcase name="parsesMlKitLooseWeekLines" classname="com.hezhi.assistant.timetable.TimetableParserTest" time="0.017"/>
+  <testcase name="ignoresVerificationLikeLines" classname="com.hezhi.assistant.timetable.TimetableParserTest" time="0.002"/>
+  <testcase name="emptyOcrIsReportedNotCrashed" classname="com.hezhi.assistant.timetable.TimetableParserTest" time="0.002"/>
+  <testcase name="parsesGridTimetableFromGeometry" classname="com.hezhi.assistant.timetable.TimetableParserTest" time="0.011"/>
+  <testcase name="weekRangeWithParityIsNormalized" classname="com.hezhi.assistant.timetable.TimetableParserTest" time="0.015"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">合肥职业技术学院助手</string>
+    <string name="full_app_name">合肥职业技术学院助手</string>
+    <string name="school_name">合肥职业技术学院</string>
+    <string name="widget_2x2_label">课表 2×2</string>
+    <string name="widget_2x2_description">下节课、时间地点与明日预告</string>
+    <string name="widget_4x2_label">课表 4×2</string>
+    <string name="widget_4x2_description">双行查看近期课程、节次地点与明日预告</string>
+</resources>

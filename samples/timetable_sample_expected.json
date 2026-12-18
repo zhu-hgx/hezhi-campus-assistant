@@ -1,0 +1,87 @@
+{
+  "image": "app/src/main/assets/samples/timetable_sample.png",
+  "school": "合肥职业技术学校",
+  "note": "合成回归样本，非真实课表",
+  "courses": [
+    {
+      "name": "高等数学",
+      "weeks": "1-16周",
+      "weekday": 1,
+      "startPeriod": 1,
+      "endPeriod": 2,
+      "classroom": "教A101"
+    },
+    {
+      "name": "大学英语",
+      "weeks": "1-16周",
+      "weekday": 1,
+      "startPeriod": 3,
+      "endPeriod": 4,
+      "classroom": "教B203"
+    },
+    {
+      "name": "计算机应用基础",
+      "weeks": "1-16周",
+      "weekday": 2,
+      "startPeriod": 1,
+      "endPeriod": 2,
+      "classroom": "实训楼302"
+    },
+    {
+      "name": "体育与健康",
+      "weeks": "2-16周",
+      "weekday": 2,
+      "startPeriod": 5,
+      "endPeriod": 6,
+      "classroom": "体育馆"
+    },
+    {
+      "name": "电工电子技术",
+      "weeks": "1-8周",
+      "weekday": 3,
+      "startPeriod": 3,
+      "endPeriod": 4,
+      "classroom": "实训楼105"
+    },
+    {
+      "name": "机械制图",
+      "weeks": "1-16周(单)",
+      "weekday": 3,
+      "startPeriod": 7,
+      "endPeriod": 8,
+      "classroom": "教C204"
+    },
+    {
+      "name": "思想政治",
+      "weeks": "1-16周",
+      "weekday": 4,
+      "startPeriod": 1,
+      "endPeriod": 2,
+      "classroom": "教A205"
+    },
+    {
+      "name": "数字媒体技术",
+      "weeks": "1-8周",
+      "weekday": 4,
+      "startPeriod": 5,
+      "endPeriod": 6,
+      "classroom": "机房401"
+    },
+    {
+      "name": "英语听说",
+      "weeks": "1-16周",
+      "weekday": 5,
+      "startPeriod": 3,
+      "endPeriod": 4,
+      "classroom": "语音室202"
+    },
+    {
+      "name": "劳动教育",
+      "weeks": "1-8周",
+      "weekday": 5,
+      "startPeriod": 7,
+      "endPeriod": 8,
+      "classroom": "教B101"
+    }
+  ]
+}

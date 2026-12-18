@@ -1,0 +1,17 @@
+# Android / Gradle local outputs
+.gradle/
+.kotlin/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+*.hprof
+captures/
+.cxx/
+
+# Local-only third-party reference checkouts
+reference/
+
+# Local device data
+.DS_Store

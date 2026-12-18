@@ -1,0 +1,2 @@
+V0.5.0 JVM unit tests
+tests 40, failures 0, errors 0, skipped 0

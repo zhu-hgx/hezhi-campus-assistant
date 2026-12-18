@@ -1,0 +1,10 @@
+V0.2.0 JVM unit tests (Gradle testDebugUnitTest, 2026-12-17)
+LocalStoreTest                          4 tests  0 failures
+ChaoxingParsersTest                     6 tests  0 failures
+PickupParserTest                        4 tests  0 failures
+CourseWeeksTest                         3 tests  0 failures
+RealTimetableParserTest                 1 test   0 failures
+TimetableParserTest                     4 tests  0 failures
+TOTAL                                  22 tests  0 failures  0 errors  0 skipped
+Test result XML: docs/evidence/unit-tests-v0.2.0/
+Full build log:  docs/evidence/build-release-v0.2.0.log

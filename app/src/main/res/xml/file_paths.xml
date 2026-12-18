@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- 拼多多登录二维码图片通过系统分享发送 -->
+    <cache-path name="pdd_qr" path="pdd_qr/" />
+    <cache-path name="qk_scan" path="qk_scan/" />
+</paths>

@@ -1,0 +1,41 @@
+专业管理系统入口 / 课表页面探测记录
+时间：2026-12-17 06:15–06:25（Asia/Shanghai）
+账号：未使用任何学校账号，未采集密码/验证码/Cookie
+
+用户提供的官方课表入口（已在用户浏览器中打开）：
+https://hfzy.vpn.htc.edu.cn:10443/https/webvpn572a7565034aef8be495b150587afe12da814daa4ece43cdcce97b0975014de5/edu_major/stuMainPage.do
+
+Token 校验：
+  AES-128-CBC("zygl.htc.edu.cn:9080", key=iv="CASB2021EnLink!!")
+    -> 572a7565034aef8be495b150587afe12da814daa4ece43cdcce97b0975014de5
+  AES-128-CBC("zygl.htc.edu.cn", key=iv="CASB2021EnLink!!")
+    -> 485c369d7b5cc56ea1d925b375b91fec
+  -> 0.4.0/0.4.1 使用无端口 token，登录后连接中止；0.4.2 改为带端口 token。
+
+未登录 curl 跟随：
+  GET 用户入口 URL
+    -> 302 到自身（设置 GUESTSESSIONID）
+    -> 302 /enlink/sso/login?redirectUrl=...edu_major%2FstuMainPage.do...
+    -> 302 /http/webvpn3fcd2ad6ffa12167dd64a6226077d35a/rod_cas_server/login?service=...enlink/api/client/callback/cas
+    -> 200，<title>统一认证平台</title>，登录表单含 username/password/execution/authcode0
+
+用户浏览器截图（仅本地参考，未入库原图）显示的页面结构：
+  - 系统名：专业管理系统（高校教务/排课类系统，Struts .do 页面；不是新版正方 jwglxt）
+  - 页面路径：排课管理 > 课表 > 学生课表
+  - 查询条件：学年学期（2026-2027,第一学期）、周次、查询按钮
+  - 课表表格：列头为星期一…星期五；左侧为节次序号；单元格逐行显示
+    课程名 / 周次（如 2-19周） / 全周 / 教室（如 G教学楼C-206教室） / 教师
+  - 窄屏时单元格文字可能被换行拆开：课程名如「建筑工程 / 构造与识 / 图」，
+    教室如「G教学楼 / C-206教 / 室」。
+
+0.4.2 适配方式：
+  - 登录后在 WebView 中显示官方专业管理系统；
+  - 用户进入「排课管理 > 课表 > 学生课表」后点右上角「读取本页」；
+  - App 提取当前页（含同源 iframe）HTML，按 HTML 表格解析；
+  - 解析失败/字段偏差时保存 Download/DSH-Go/jiaowu-snapshot-*.json 快照
+    （去掉 script/style、隐藏 input 值与 URL 查询参数值），供后续适配。
+
+未完成：
+  - 未在 App WebView 内真实登录与渲染该页面（本机无用户账号/Cookie）；
+  - 未拿到真实页面的 HTML 快照，因此表格解析仍是依据用户截图与合成 HTML；
+  - 教务中心的成绩/考试/调课/空教室尚未适配该专业管理系统。

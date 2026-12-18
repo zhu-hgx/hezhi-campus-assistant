@@ -1,0 +1,15 @@
+User-provided timetable image regression (V0.2.0)
+Image: samples/timetable_real_sample.jpg  (26建工转段班班级课表（第一学期）)
+Fixture: app/src/test/resources/user_timetable_ocr.tsv
+  - generated from a host-side RapidOCR run on the image (NOT Android ML Kit);
+  - teacher names in the fixture were replaced with generic 张老师/李老师/etc.;
+  - original image is kept in samples/ for local reproduction.
+Test: RealTimetableParserTest.parsesRealHaBasedTimetableLayout
+Result: PASS; 15 courses, warnings empty.
+The fixture exercises:
+  - 2-15周 / 全周 week text and parentheses variants;
+  - Chinese period-row labels 第一二节/第三四节/第五六节/第七八节;
+  - several courses in one cell (Tuesday periods 5-6);
+  - teacher lines, room+teacher merged lines, G教学楼 OCR noise;
+  - a single OCR line merging Thursday+Friday course names (建筑工程构造与识图 / 工程岩土) split back to columns.
+The test does not prove Android ML Kit OCR quality; that still requires installing the APK and running the in-app self-test / importing this image on the phone.

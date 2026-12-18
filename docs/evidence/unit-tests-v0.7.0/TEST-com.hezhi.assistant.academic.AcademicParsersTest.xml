@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.hezhi.assistant.academic.AcademicParsersTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-17T02:19:27" hostname="localhost" time="0.251">
+  <properties/>
+  <testcase name="parsesScheduleJsonMergesSameSlotWeeks" classname="com.hezhi.assistant.academic.AcademicParsersTest" time="0.069"/>
+  <testcase name="parsesSectionFormats" classname="com.hezhi.assistant.academic.AcademicParsersTest" time="0.0"/>
+  <testcase name="parsesProfessionalManagementTimetableHtml" classname="com.hezhi.assistant.academic.AcademicParsersTest" time="0.096"/>
+  <testcase name="webVpnTokenMatchesGatewayBundle" classname="com.hezhi.assistant.academic.AcademicParsersTest" time="0.063"/>
+  <testcase name="parsesWeekFormats" classname="com.hezhi.assistant.academic.AcademicParsersTest" time="0.006"/>
+  <testcase name="parsesLegacyScheduleHtml" classname="com.hezhi.assistant.academic.AcademicParsersTest" time="0.004"/>
+  <testcase name="parsesScoresAndSummary" classname="com.hezhi.assistant.academic.AcademicParsersTest" time="0.006"/>
+  <testcase name="derivesAcademicBasesAndTerm" classname="com.hezhi.assistant.academic.AcademicParsersTest" time="0.002"/>
+  <testcase name="parsesExamsMessagesRoomsAndTermStart" classname="com.hezhi.assistant.academic.AcademicParsersTest" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

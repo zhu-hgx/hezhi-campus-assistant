@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.hezhi.assistant.timetable.CourseWeeksTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-16T23:49:50" hostname="localhost" time="0.005">
+  <properties/>
+  <testcase name="unknownWeeksAreTreatedAsEveryWeek" classname="com.hezhi.assistant.timetable.CourseWeeksTest" time="0.002"/>
+  <testcase name="computesCurrentWeekFromMondayOfSemesterStart" classname="com.hezhi.assistant.timetable.CourseWeeksTest" time="0.001"/>
+  <testcase name="parsesRangesParityAndFullWeeks" classname="com.hezhi.assistant.timetable.CourseWeeksTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

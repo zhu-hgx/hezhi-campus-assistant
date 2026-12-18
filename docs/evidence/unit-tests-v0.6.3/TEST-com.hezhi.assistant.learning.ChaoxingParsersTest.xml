@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.hezhi.assistant.learning.ChaoxingParsersTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-16T23:54:22" hostname="localhost" time="0.053">
+  <properties/>
+  <testcase name="parsesExamRows" classname="com.hezhi.assistant.learning.ChaoxingParsersTest" time="0.025"/>
+  <testcase name="parsesCourses" classname="com.hezhi.assistant.learning.ChaoxingParsersTest" time="0.002"/>
+  <testcase name="nearestDateTimeHandlesYearBoundary" classname="com.hezhi.assistant.learning.ChaoxingParsersTest" time="0.001"/>
+  <testcase name="parsesNoticesJsonAndClassifiesSignIn" classname="com.hezhi.assistant.learning.ChaoxingParsersTest" time="0.01"/>
+  <testcase name="parsesHomeworkListAndDetail" classname="com.hezhi.assistant.learning.ChaoxingParsersTest" time="0.013"/>
+  <testcase name="parsesNoticeAttachmentWorkUrl" classname="com.hezhi.assistant.learning.ChaoxingParsersTest" time="0.001"/>
+  <testcase name="parsesProfileAndFid" classname="com.hezhi.assistant.learning.ChaoxingParsersTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

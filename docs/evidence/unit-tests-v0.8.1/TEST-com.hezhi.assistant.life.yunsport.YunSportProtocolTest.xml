@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.hezhi.assistant.life.yunsport.YunSportProtocolTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-17T05:53:47" hostname="localhost" time="0.214">
+  <properties/>
+  <testcase name="sm4EncryptAndDecryptRoundTripMatchesReferenceFixture" classname="com.hezhi.assistant.life.yunsport.YunSportProtocolTest" time="0.207"/>
+  <testcase name="decodeGzipEncryptedResponse" classname="com.hezhi.assistant.life.yunsport.YunSportProtocolTest" time="0.0"/>
+  <testcase name="flattensUnknownSummaryAndScoreFields" classname="com.hezhi.assistant.life.yunsport.YunSportProtocolTest" time="0.002"/>
+  <testcase name="md5SignMatchesKnownRequest" classname="com.hezhi.assistant.life.yunsport.YunSportProtocolTest" time="0.001"/>
+  <testcase name="parsesHomeTargetsAndCurrentTask" classname="com.hezhi.assistant.life.yunsport.YunSportProtocolTest" time="0.0"/>
+  <testcase name="parsesTermsAndRecordsWithQualification" classname="com.hezhi.assistant.life.yunsport.YunSportProtocolTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

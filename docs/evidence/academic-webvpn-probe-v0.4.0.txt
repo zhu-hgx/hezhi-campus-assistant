@@ -1,0 +1,37 @@
+教务 / WebVPN 未登录探测记录
+时间：2026-12-17 05:43–05:45（Asia/Shanghai）
+账号：未使用任何学校账号或密码；全部为未登录访问
+
+用户提供的统一认证入口：
+https://hfzy.vpn.htc.edu.cn:10443/https/webvpn3fcd2ad6ffa12167dd64a6226077d35a/rod_cas_server/login?service=https%3A%2F%2Fzygl.htc.edu.cn%3A9080%2Fedu_major%2F
+
+1) DNS / 直连
+  zygl.htc.edu.cn          -> 无法解析（本机校外网络）
+  dl.htc.edu.cn            -> HTTPS 200
+  tyht.htc.edu.cn          -> HTTPS 302
+
+2) WebVPN 教务入口
+  GET https://hfzy.vpn.htc.edu.cn:10443/https-9080/webvpn485c369d7b5cc56ea1d925b375b91fec/edu_major/
+    -> 302 到自身，随后 404（网关不支持 https-9080 端口前缀）
+  GET https://hfzy.vpn.htc.edu.cn:10443/https/webvpn485c369d7b5cc56ea1d925b375b91fec/edu_major/
+    -> 302 Location: /enlink/sso/login?redirectUrl=...&gate=https%3A%2F%2Fhfzy.vpn.htc.edu.cn%3A10443
+  GET /enlink/sso/login?...
+    -> 302 Location: https://hfzy.vpn.htc.edu.cn:10443/http/webvpn3fcd2ad6ffa12167dd64a6226077d35a/rod_cas_server/login?service=https://hfzy.vpn.htc.edu.cn:10443/enlink/api/client/callback/cas
+  GET 上述 CAS 地址
+    -> 200，<title>统一认证平台</title>，表单含 username / password / execution / authcode0
+
+结论：教务服务需要先建立 WebVPN 网关会话，入口会走 enlink SSO 再跳学校统一认证
+（CAS）；CAS 页面本身可访问。登录凭据与验证码仍需用户在 WebView 中填写。
+
+3) webvpn token 算法验证（AES-128-CBC，key=iv="CASB2021EnLink!!"，取 host 的十六进制密文）
+  dl.htc.edu.cn        -> 3fcd2ad6ffa12167dd64a6226077d35a  （与用户 CAS 链接一致）
+  tyht.htc.edu.cn      -> dc12acf8a7e7203311731541e54a194e  （网关页面中 rod_cas_center 链接）
+  res.wx.qq.com        -> 8e065214303dc75579c07a61403e5ce6  （网关页面中微信 JS 链接）
+  zygl.htc.edu.cn      -> 485c369d7b5cc56ea1d925b375b91fec  （教务入口）
+  token 只使用 host，不含端口；协议/端口前缀由网关线路决定。以上 token 也由单元测试
+  AcademicParsersTest.webVpnTokenMatchesGatewayBundle 固化为回归。
+
+4) 未完成项
+  - 没有账号凭据，未验证登录成功后的网关 Cookie、教务自身 CAS 跳转、正方接口返回；
+  - 未验证 Android WebView 对上述页面的实际渲染、验证码显示与登录后跳转；
+  - 未验证成绩/考试/调课/空教室接口在学校的真实部署是否与 zfnew 一致。

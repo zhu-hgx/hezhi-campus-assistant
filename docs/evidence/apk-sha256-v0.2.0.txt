@@ -1,0 +1,1 @@
+1d91534af6178223667c180162aa0d70cb497d8544fbf3c79ecd9d3dc7e8b38e  dist/hezhi-assistant-0.2.0.apk

@@ -1,0 +1,485 @@
+package com.hezhi.assistant.ui
+
+import android.animation.ValueAnimator
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalOverscrollConfiguration
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Spa
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.hezhi.assistant.MainViewModel
+import com.hezhi.assistant.ui.screens.LifeScreen
+import com.hezhi.assistant.ui.screens.LearningScreen
+import com.hezhi.assistant.ui.screens.PickupScreen
+import com.hezhi.assistant.ui.screens.TimetableScreen
+import com.hezhi.assistant.ui.liquidglass.LiquidGlassFloatingTabBar
+import com.hezhi.assistant.ui.liquidglass.LiquidGlassTabItem
+import com.hezhi.assistant.ui.theme.AirBackground
+import androidx.compose.runtime.CompositionLocalProvider
+import com.hezhi.assistant.ui.theme.HezhiColors
+import com.hezhi.assistant.ui.theme.LocalLowDeviceMode
+import com.hezhi.assistant.ui.theme.HezhiPageTokens
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+private data class NavItem(
+    val label: String,
+    val icon: ImageVector,
+)
+
+private val navItems = listOf(
+    NavItem("课程表", Icons.Rounded.CalendarMonth),
+    NavItem("学习", Icons.Rounded.AutoStories),
+    NavItem("取件", Icons.Rounded.Inventory2),
+    NavItem("生活", Icons.Rounded.Spa),
+)
+
+private val liquidGlassTabs = navItems.map { LiquidGlassTabItem(it.label, it.icon) }
+
+/** Page settle used by both finger release and bottom-tab taps. */
+private val PageSettleSpec = tween<Float>(durationMillis = 300, easing = LinearOutSlowInEasing)
+
+private class JobSlot {
+    var job: Job? = null
+}
+
+private sealed interface SettingsOverlay {
+    data object Menu : SettingsOverlay
+    data object Settings : SettingsOverlay
+    data object About : SettingsOverlay
+}
+
+private data class SettingsOverlayEntry(
+    val id: Int,
+    val page: SettingsOverlay,
+    val origin: Offset,
+)
+
+/**
+ * Consumes the horizontal delta the pager could not scroll when the user pulls past
+ * the first or last page. The pager's default overscroll effect only receives what is
+ * left after parent nested-scroll consumption, so this becomes a hard edge with no
+ * stretch/bounce. Vertical leftovers (`available.y`) are passed through untouched so
+ * the pages' own lists keep scrolling normally.
+ */
+private class HardEdgeNestedScrollConnection(
+    private val pagerState: PagerState,
+    private val pageCount: Int,
+) : NestedScrollConnection {
+    override fun onPostScroll(
+        consumed: Offset,
+        available: Offset,
+        source: NestedScrollSource,
+    ): Offset {
+        if (available.x == 0f) return Offset.Zero
+        val atStart = pagerState.currentPage == 0 && pagerState.currentPageOffsetFraction == 0f
+        val atEnd = pagerState.currentPage == pageCount - 1 && pagerState.currentPageOffsetFraction == 0f
+        return if (atStart || atEnd) Offset(available.x, 0f) else Offset.Zero
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun HezhiApp(viewModel: MainViewModel) {
+    val guideDone by viewModel.guideDone.collectAsState()
+    if (!guideDone) {
+        OnboardingScreen(viewModel)
+        return
+    }
+    val pageCount = navItems.size
+    val pagerState = rememberPagerState(
+        initialPage = 0,
+        pageCount = { pageCount },
+    )
+    val scope = rememberCoroutineScope()
+    val settleJob = remember { JobSlot() }
+    val edgeConnection = remember(pagerState, pageCount) {
+        HardEdgeNestedScrollConnection(pagerState, pageCount)
+    }
+    // PagerState is the single source of truth. currentIndex is derived from it for
+    // navigation semantics and for the selected page's business UI.
+    val currentIndex by remember(pagerState) {
+        derivedStateOf { pagerState.currentPage.coerceIn(0, pageCount - 1) }
+    }
+    val currentPosition = (pagerState.currentPage + pagerState.currentPageOffsetFraction)
+        .coerceIn(0f, (pageCount - 1).toFloat())
+    val lowDevice by viewModel.lowDeviceMode.collectAsState()
+    val reduceMotion = lowDevice || !ValueAnimator.areAnimatorsEnabled()
+    val settleSpec = if (reduceMotion) snap() else PageSettleSpec
+    val openTab: (Int) -> Unit = { target ->
+        val page = target.coerceIn(0, pageCount - 1)
+        settleJob.job?.cancel()
+        if (page != pagerState.currentPage || pagerState.currentPageOffsetFraction != 0f) {
+            settleJob.job = scope.launch {
+                pagerState.animateScrollToPage(page = page, animationSpec = settleSpec)
+            }
+        }
+    }
+    val message by viewModel.message.collectAsState()
+    var timetableOverlayVisible by remember { mutableStateOf(false) }
+    val settingsOrigin = rememberOriginHandle()
+    val settingsOverlayStack = remember { mutableStateListOf<SettingsOverlayEntry>() }
+    val settingsClosing = remember { mutableStateListOf<Int>() }
+    var nextSettingsOverlayId by remember { mutableIntStateOf(1) }
+    fun pushSettingsOverlay(page: SettingsOverlay, origin: Offset) {
+        settingsOverlayStack.add(SettingsOverlayEntry(nextSettingsOverlayId, page, origin))
+        nextSettingsOverlayId += 1
+    }
+    fun closeTopSettingsOverlay() {
+        settingsOverlayStack.lastOrNull()?.let { entry ->
+            if (entry.id !in settingsClosing) settingsClosing.add(entry.id)
+        }
+    }
+    fun removeSettingsOverlay(id: Int) {
+        settingsOverlayStack.removeAll { it.id == id }
+        settingsClosing.remove(id)
+    }
+    // Low-device mode and the system "remove animations" setting both drop the glass bar
+    // and the page-slide animation. The four pages stay composed either way.
+
+    CompositionLocalProvider(
+        LocalLowDeviceMode provides lowDevice,
+        LocalOverscrollConfiguration provides null,
+    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        AirBackground(Modifier.fillMaxSize())
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier
+                .fillMaxSize()
+                .clipToBounds()
+                .nestedScroll(edgeConnection),
+            // There are only four root pages. Keeping all of them beyond the viewport
+            // prevents Compose from disposing/recreating a page while switching tabs,
+            // preserving each page's scroll, input and loaded state.
+            beyondViewportPageCount = pageCount - 1,
+            userScrollEnabled = !reduceMotion && !timetableOverlayVisible,
+            pageSpacing = 0.dp,
+            key = { it },
+            // Vertical drags stay with each page's own list. Only a clearly horizontal
+            // drag becomes a page gesture, so scrolling a list does not start a page swipe.
+            pageNestedScrollConnection = PagerDefaults.pageNestedScrollConnection(
+                pagerState,
+                Orientation.Horizontal,
+            ),
+            flingBehavior = PagerDefaults.flingBehavior(
+                state = pagerState,
+                snapAnimationSpec = settleSpec,
+            ),
+        ) { index ->
+            when (index) {
+                0 -> TimetableScreen(
+                    viewModel = viewModel,
+                    onOverlayVisibilityChange = { timetableOverlayVisible = it },
+                )
+                1 -> LearningScreen(viewModel)
+                2 -> PickupScreen()
+                else -> LifeScreen()
+            }
+        }
+        if (!timetableOverlayVisible) {
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+        if (!reduceMotion) {
+            LiquidGlassFloatingTabBar(
+                items = liquidGlassTabs,
+                selected = currentIndex,
+                selectedPosition = currentPosition,
+                onSelect = openTab,
+                modifier = Modifier.weight(1f),
+            )
+        } else {
+            GlassBottomBar(
+                selectedPosition = currentPosition,
+                solid = lowDevice,
+                onSelect = openTab,
+                modifier = Modifier.weight(1f),
+            )
+        }
+            SettingsOrb(
+                solid = lowDevice,
+                onClick = { pushSettingsOverlay(SettingsOverlay.Menu, settingsOrigin.center()) },
+                modifier = Modifier.trackOrigin(settingsOrigin),
+            )
+        }
+        }
+        if (!timetableOverlayVisible && !message.isNullOrBlank()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(start = 22.dp, end = 22.dp, bottom = 112.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(HezhiColors.Ink)
+                        .padding(horizontal = 17.dp, vertical = 10.dp),
+                ) {
+                    Text(
+                        text = message!!,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White,
+                    )
+                }
+            }
+        }
+        settingsOverlayStack.forEach { entry ->
+            key(entry.id) {
+                RevealLayer(
+                    origin = entry.origin,
+                    closing = entry.id in settingsClosing,
+                    placement = RevealPlacement.Full,
+                    isTop = entry.id == settingsOverlayStack.lastOrNull()?.id,
+                    onDismiss = { closeTopSettingsOverlay() },
+                    onClosed = { removeSettingsOverlay(entry.id) },
+                ) {
+                    when (entry.page) {
+                        SettingsOverlay.Menu -> SettingsMenuSheet(
+                            onDismiss = { closeTopSettingsOverlay() },
+                            onOpenSettings = { origin -> pushSettingsOverlay(SettingsOverlay.Settings, origin) },
+                            onOpenAbout = { origin -> pushSettingsOverlay(SettingsOverlay.About, origin) },
+                        )
+                        SettingsOverlay.Settings -> SettingsSheet(
+                            viewModel = viewModel,
+                            onDismiss = { closeTopSettingsOverlay() },
+                        )
+                        SettingsOverlay.About -> AboutSheet(
+                            viewModel = viewModel,
+                            onDismiss = { closeTopSettingsOverlay() },
+                        )
+                    }
+                }
+            }
+        }
+    }
+    }
+}
+
+@Composable
+private fun GlassBottomBar(
+    selectedPosition: Float,
+    solid: Boolean,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(50)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (solid) Modifier else Modifier.shadow(16.dp, shape, clip = false))
+            .clip(shape)
+            .background(
+                brush = if (solid) {
+                    Brush.verticalGradient(listOf(Color.White, Color.White))
+                } else {
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.88f),
+                            Color.White.copy(alpha = 0.66f),
+                        )
+                    )
+                }
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.98f), Color.White.copy(alpha = 0.30f))
+                ),
+                shape = shape,
+            )
+            .padding(6.dp),
+    ) {
+        // One sliding capsule, driven by the same continuous page position as the pager.
+        // Tinting each tab by its distance to the capsule keeps the selected label and
+        // icon in step with the page transition.
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val capsuleWidth = maxWidth / navItems.size
+            var rowHeight by remember { mutableIntStateOf(0) }
+            Box(
+                modifier = Modifier
+                    .offset {
+                        IntOffset(
+                            x = (capsuleWidth.toPx() * selectedPosition.coerceIn(0f, (navItems.size - 1).toFloat()))
+                                .roundToInt(),
+                            y = 0,
+                        )
+                    }
+                    .width(capsuleWidth)
+                    .height(with(LocalDensity.current) { rowHeight.toDp() })
+                    .clip(RoundedCornerShape(50))
+                    .background(HezhiPageTokens.PrimaryButton),
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged { rowHeight = it.height },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                navItems.forEachIndexed { index, item ->
+                    val selectionWeight = (1f - abs(selectedPosition - index)).coerceIn(0f, 1f)
+                    val tint = lerp(
+                        HezhiColors.Titanium,
+                        Color.White,
+                        selectionWeight,
+                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(50))
+                            .clickable { onSelect(index) }
+                            .padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Icon(
+                            imageVector = item.icon,
+                            contentDescription = item.label,
+                            tint = tint,
+                            modifier = Modifier.size(21.dp),
+                        )
+                        Spacer(Modifier.width(2.dp))
+                        Text(
+                            text = item.label,
+                            color = tint,
+                            fontSize = 10.sp,
+                            fontWeight = if (selectionWeight >= 0.5f) FontWeight.SemiBold else FontWeight.Medium,
+                            lineHeight = 12.sp,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsOrb(
+    solid: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = CircleShape
+    Box(
+        modifier = Modifier
+            .then(modifier)
+            .padding(bottom = 4.dp)
+            .size(56.dp)
+            .then(if (solid) Modifier else Modifier.shadow(12.dp, shape, clip = false))
+            .clip(shape)
+            .background(if (solid) Color.White else Color.White.copy(alpha = 0.92f))
+            .border(1.dp, Color.White.copy(alpha = if (solid) 0.4f else 0.9f), shape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Settings,
+            contentDescription = "更多",
+            tint = HezhiColors.Ink,
+            modifier = Modifier.size(24.dp),
+        )
+    }
+}
+
+@Composable
+private fun SettingsMenuSheet(
+    onDismiss: () -> Unit,
+    onOpenSettings: (Offset) -> Unit,
+    onOpenAbout: (Offset) -> Unit,
+) {
+    RevealPageScaffold(
+        title = "更多",
+        onClose = onDismiss,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        MenuRow("设置", "低设备模式、自检与诊断", onOpenSettings)
+        MenuRow("关于 / 说明", "功能说明与数据保存方式", onOpenAbout)
+    }
+}
+
+@Composable
+private fun MenuRow(title: String, subtitle: String, onClick: (Offset) -> Unit) {
+    val handle = rememberOriginHandle()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .trackOrigin(handle)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White)
+            .clickable { onClick(handle.center()) }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.titleMedium, color = HezhiColors.Ink)
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = HezhiColors.Titanium)
+    }
+}

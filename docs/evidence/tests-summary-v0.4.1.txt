@@ -1,0 +1,11 @@
+V0.4.1 JVM unit tests
+==============================
+com.hezhi.assistant.academic.AcademicParsersTest: tests=8, failures/errors=0, time=0.161
+com.hezhi.assistant.data.LocalStoreTest: tests=3, failures/errors=0, time=0.028
+com.hezhi.assistant.learning.ChaoxingParsersTest: tests=6, failures/errors=0, time=0.039
+com.hezhi.assistant.timetable.CourseWeeksTest: tests=3, failures/errors=0, time=0.005
+com.hezhi.assistant.timetable.RealTimetableParserTest: tests=1, failures/errors=0, time=0.042
+com.hezhi.assistant.timetable.SyntheticSampleHostOcrTest: tests=2, failures/errors=0, time=0.014
+com.hezhi.assistant.timetable.TimetableParserTest: tests=5, failures/errors=0, time=0.014
+com.hezhi.assistant.ui.liquidglass.LiquidGlassEngineTest: tests=4, failures/errors=0, time=0.005
+TOTAL: 32 tests, 0 failures/errors
