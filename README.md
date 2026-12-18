@@ -6,7 +6,7 @@
 
 **把合职的每一天，装进这一个 App**
 
-面向合肥职业技术学院的非官方 Android 校园助手。当前版本 `0.9.10`，包名 `com.hezhi.assistant`；原生 Kotlin + Jetpack Compose，四个底部 Tab（课程表 / 学习 / 取件 / 生活）；本地优先、不设自建后端，采用 MIT 协议。快递平台中心承自 [nigong-HAUTers](https://github.com/zzhouse666/nigong-HAUTers)（MIT），项目与学校及各平台均无隶属关系。
+面向合肥职业技术学院的非官方 Android 校园助手。当前版本 `0.10.0`，包名 `com.hezhi.assistant`；原生 Kotlin + Jetpack Compose，四个底部 Tab（课程表 / 学习 / 取件 / 生活）；本地优先、不设自建后端，采用 MIT 协议。快递平台中心承自 [nigong-HAUTers](https://github.com/zzhouse666/nigong-HAUTers)（MIT），项目与学校及各平台均无隶属关系。
 
 [![最新版本](https://img.shields.io/github/v/release/zhu-hgx/hezhi-campus-assistant?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=174B8E)](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest)
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white)](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest)
@@ -28,7 +28,7 @@
 
 | 渠道 | 适用网络 | 下载链接 |
 | --- | --- | --- |
-| **GitHub Releases（官方直连）** | 可访问 GitHub 的网络 | [最新版本 v0.9.10](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest) · [全部历史版本](https://github.com/zhu-hgx/hezhi-campus-assistant/releases) |
+| **GitHub Releases（官方直连）** | 可访问 GitHub 的网络 | [最新版本 v0.10.0](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest) · [全部历史版本](https://github.com/zhu-hgx/hezhi-campus-assistant/releases) |
 | **CDN 主线（TODO：待补充）** | 国内优先线路 | `TODO：待补充` |
 | **备用加速（TODO：待补充）** | 国内备用线路 | `TODO：待补充` |
 
@@ -130,6 +130,7 @@
 
 ### 🧰 其他工具
 
+- **桌面小组件**：首次设置和设置页都提供添加课表 2×2 / 4×2 小组件的入口，带实时预览；使用系统原生添加，并针对 MIUI / HyperOS、ColorOS、OriginOS / Funtouch OS、MagicOS、HarmonyOS / EMUI、One UI 等桌面准备对应的权限或手动添加指引。
 - **一键诊断**：任意页右上角 `i` →「关于」→「一键诊断」，收集应用版本/versionCode、设备与 Android 版本、系统 WebView 提供方版本、各模块登录态和网络可达性。
   - 显示学习通 Cookie 数量/登录 Cookie，以及教务、胖乖生活、云运动会话是否存在；只显示“已登录/未登录”和脱敏手机号/学号，不显示 token。
   - 并行探测基础网络、`i.chaoxing.com`、`notice.chaoxing.com`、`mooc1-api.chaoxing.com`、`userapi.qiekj.com`、`sports.aiyyd.com:8000` 的可达性。
@@ -168,7 +169,7 @@ gradle assembleRelease
 - 依赖仓库在 `settings.gradle.kts` 中默认使用阿里云 Google / Maven 镜像，可自行换回 `google()` / `mavenCentral()`。
 - 本机是 arm64，而 SDK 的 `aapt2` 只有 x86_64；`gradle.properties` 设置了 `android.aapt2FromMavenOverride=/opt/android-sdk/custom-aapt2/aapt2`。普通 x86_64 开发机请删除该行。
 - release 当前使用调试密钥签名，便于个人安装和覆盖升级；公开分发前请替换为正式签名。
-- 单元测试目前 55 项，覆盖课表 OCR/版面解析、真实课表夹具、ML Kit 宽松周次、学期周与按周计算、学习通页面/JSON 解析、本地 JSON 持久化、Liquid Glass 底栏引擎、云运动协议和弹窗时间推算等；结果与历史证据在 `docs/evidence/`。
+- 单元测试目前 58 项，覆盖课表 OCR/版面解析、真实课表夹具、ML Kit 宽松周次、学期周与按周计算、学习通页面/JSON 解析、本地 JSON 持久化、Liquid Glass 底栏引擎、云运动协议和弹窗时间推算等；结果与历史证据在 `docs/evidence/`。
 - 构建完成后可在 Android Studio 中运行，或使用 `adb install -r app/build/outputs/apk/debug/app-debug.apk` 安装 Debug 包；Release 产物在 `app/build/outputs/apk/release/`。
 
 **模块与可替换项**
@@ -240,6 +241,7 @@ Liquid Glass 悬浮底栏参考 [Stringers Motion 的 Expo 样例](https://strin
 ## 🔒 隐私与安全
 
 - **本地优先**：应用不设自建后端，课程表、学习通待办、快递与身份码、胖乖生活、云运动等数据仅在用户触发时由本机直连对应官方服务；课程、账号、token、密码和验证码不上传到自建服务器。
+- **首次启动同意**：首次启动（以及隐私说明或免责声明内容更新后的下一次启动）会先展示两份说明，至少阅读 5 秒并滑到底部后才能同意；选择不同意会退出应用。当前说明内容的哈希只保存在本机，内容不变不会重复弹出。
 - **会话与 Cookie**：平台中心、胖乖生活、云运动的登录态/会话和手机号使用 Android Keystore（`EncryptedSharedPreferences`）加密保存；教务会话 Cookie 由系统 WebView 保存，App 只保存教务入口地址和上次同步信息；学习通只保存应用私有存储中的会话 Cookie 与展示用姓名/学校，不保存账号密码。
 - **只读模块**：教务同步/教务中心、学习通待办、云运动和一键诊断网络探测均只读，不提交选课、退课、成绩修改、答案、签到或跑步记录。
 - **需要用户确认的操作**：胖乖生活启动设备、原生洗衣机下单/支付、银通物联支付等会先弹出二次确认，可能产生真实费用；应用不会代你完成支付确认，也不会自动提交作业或签到。
@@ -274,6 +276,7 @@ Liquid Glass 悬浮底栏参考 [Stringers Motion 的 Expo 样例](https://strin
 - **平台中心**：五平台包裹/身份码、短信与通知识别、顺丰保活均需授权的平台账号或系统权限；淘宝/拼多多/京东/顺丰/如意邻里的接口、拼多多 anti-content、顺丰极验可能随官方 App 更新而失效。快递账号登录态用 Android Keystore 加密存储，但本工作副本没有测试真实账号，也没有真机验证安卓权限与通知监听流程。
 - **顺丰保活**：启用后会产生后台网络请求和约每 15~20 分钟的定时唤醒，没有真实账号时不会启动网络请求；真机上的耗电、厂商后台限制表现尚未验证。
 - **液态玻璃底栏**：参考样例的 SKSL/Reanimated 演示页无法在原生 Compose 工程直接运行；当前实现用 Compose Canvas 多层玻璃、放大镜和色散边缘重建，未做真实背景采样折射，也没有搬入演示页的假 feed、+ 抽屉和 11 个编辑工具。弹簧/时序参数按参考原值移植，但 60fps 手感、触觉反馈和系统“移除动画”回退仍需真机确认；降级路径见 `HezhiApp.kt`。
+- **首次启动同意与小组件兼容**：同意页和小组件入口已通过编译与单元测试，但当前环境没有可操作的真机，滑到底部/倒计时/退出流程以及 OPPO、vivo、小米、荣耀、华为、三星等桌面的系统弹窗、权限页和手动添加入口尚未逐机型实机验证。
 - **APK / 构建环境**：release 目前在本地使用调试密钥签名（可安装、可覆盖升级，但不适合公开商店分发）；最低 Android 8.0（API 26），依赖 ML Kit 中文 OCR 打包模型。当前工作副本在 arm64 Ubuntu 上完成 APK 编译和 JVM 单测，但无法操作手机安装确认框，因此真机自检尚未在本会话执行。
 
 </details>
@@ -301,8 +304,10 @@ Liquid Glass 悬浮底栏参考 [Stringers Motion 的 Expo 样例](https://strin
 
 ## 📄 更新日志
 
-### V0.9.10
+### V0.10.0
 
-- 课程表二级/三级页改为全屏固定顶栏，关闭键固定，优化圆形动画和状态保持。
+- 首次启动增加《隐私说明与免责声明》同意页；至少阅读 5 秒并滑到底部后才能同意，不同意可选择退出。
+- 首次设置新增「桌面小组件」步骤；设置页新增「添加桌面小组件」和「隐私说明与免责声明」入口。
+- 课表 2×2 / 4×2 小组件增加实时预览和系统原生添加，补充 MIUI / HyperOS 桌面快捷方式权限引导、OPPO / vivo / 荣耀等桌面的手动添加说明与小组件选择器预览图。
 
 历史版本见 [GitHub Releases](https://github.com/zhu-hgx/hezhi-campus-assistant/releases)。

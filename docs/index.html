@@ -10,8 +10,8 @@
   <script>
     /* 所有可配置信息集中在这里；缺失的链接、群号、邮箱保持 TODO。 */
     const APP_CONFIG = {
-      version: "0.9.10",
-      apkSize: "约 59.3 MB",
+      version: "0.10.0",
+      apkSize: "约 59.4 MB",
       defaultTheme: "dark",
       repoUrl: "https://github.com/zhu-hgx/hezhi-campus-assistant",
       releasesUrl: "https://github.com/zhu-hgx/hezhi-campus-assistant/releases",
@@ -25,7 +25,7 @@
           name: "GitHub Releases",
           domain: "github.com",
           desc: "官方发布页 · 当前可用",
-          url: "https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.9.10/hezhi-assistant-0.9.10.apk",
+          url: "https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.10.0/hezhi-assistant-0.10.0.apk",
           available: true
         },
         {
@@ -63,8 +63,12 @@
       ],
       changelog: [
         {
-          version: "0.9.10",
-          items: ["TODO：待补充"]
+          version: "0.10.0",
+          items: [
+            "首次启动增加《隐私说明与免责声明》同意页。",
+            "首次设置新增桌面小组件步骤；设置页新增「添加桌面小组件」入口。",
+            "课表 2×2 / 4×2 小组件增加实时预览，适配 MIUI / HyperOS、ColorOS、OriginOS、MagicOS 等主流桌面。"
+          ]
         }
       ],
       widgetStates: {
@@ -2049,6 +2053,13 @@
             <h3>零自建后端 · 会话本地存储</h3>
             <p>账号密码不保存；平台中心、胖乖生活和云运动会话使用 Android Keystore 加密，数据不上传自建服务器。</p>
           </article>
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
+            </div>
+            <h3>首次启动，先读说明再继续</h3>
+            <p>隐私说明与免责声明需完整阅读、滑到底部并同意后才能进入首次设置；说明内容更新后会重新展示。</p>
+          </article>
         </div>
       </section>
 
@@ -2057,7 +2068,7 @@
           <span class="section-kicker">HOME SCREEN WIDGETS</span>
           <h2 id="widgetsTitle">桌面小部件</h2>
           <p class="section-lead">
-            当前提供课表 2×2 与 4×2 两种小部件；今日课程结束后自动切到明日预告。
+            当前提供课表 2×2 与 4×2 两种小部件；今日课程结束后自动切到明日预告。首次设置和设置页都可以添加，并针对 MIUI / HyperOS、ColorOS、OriginOS / Funtouch OS、MagicOS、HarmonyOS / EMUI、One UI 等桌面准备原生添加和手动指引。
           </p>
         </div>
 
@@ -2190,7 +2201,7 @@
       </p>
       <p class="disclaimer">
         个人独立开发，仅用于学习交流；与合肥职业技术学院及各相关平台无隶属关系；应用免费、无广告、无会员；
-        账号密码不保存，登录态仅保存在本机；如学校或相关权利人认为内容不妥，可联系下架。
+        首次启动需阅读并同意隐私说明与免责声明；账号密码不保存，登录态仅保存在本机；如学校或相关权利人认为内容不妥，可联系下架。
       </p>
     </footer>
   </div>
