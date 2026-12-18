@@ -36,24 +36,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.hezhi.assistant.MainViewModel
 import com.hezhi.assistant.academic.AcademicDefaults
-import com.hezhi.assistant.academic.AcademicWebActivity
 import com.hezhi.assistant.timetable.PeriodTimes
 import com.hezhi.assistant.ui.theme.AirBackground
 import com.hezhi.assistant.ui.theme.HezhiColors
 import com.hezhi.assistant.ui.theme.HezhiPageTokens
 import java.time.LocalDate
 
-private val GUIDE_STEPS = listOf("介绍", "课表来源", "学期作息", "桌面小组件", "完成")
+private val GUIDE_STEPS = listOf("介绍", "学号密码", "学期作息", "桌面小组件", "完成")
 
 @Composable
 fun OnboardingScreen(viewModel: MainViewModel) {
     val step by viewModel.guideStep.collectAsState()
-    val context = LocalContext.current
     val semesterStartRaw by viewModel.semesterStart.collectAsState()
     val periodTimes by viewModel.periodTimes.collectAsState()
     val courses by viewModel.courses.collectAsState()
@@ -112,19 +109,7 @@ fun OnboardingScreen(viewModel: MainViewModel) {
             ) {
                 when (step) {
                     0 -> GuideIntro()
-                    1 -> GuideSource(onLogin = {
-                        val term = AcademicDefaults.currentTerm()
-                        context.startActivity(
-                            AcademicWebActivity.intent(
-                                context = context,
-                                kind = AcademicWebActivity.KIND_SCHEDULE,
-                                year = term.year,
-                                term = term,
-                                wantTermStart = true,
-                                forceLogin = false,
-                            ),
-                        )
-                    })
+                    1 -> GuideSource(viewModel)
                     2 -> GuidePreferences(
                         semesterStart = semesterStart,
                         onPickDate = { showDatePicker = true },
@@ -195,29 +180,51 @@ private fun GuideIntro() {
         Spacer(Modifier.height(10.dp))
         GuideLine(Icons.Rounded.Alarm, "闹钟权限：用于按时提醒上课，未授权时降级为普通提醒。")
         Spacer(Modifier.height(10.dp))
-        GuideLine(Icons.Rounded.School, "数据只保存在本机；学习通只保存会话，不保存密码。")
+        GuideLine(Icons.Rounded.School, "数据只保存在本机；直连教务的学号、密码会加密保存；学习通只保存会话。")
     }
 }
 
 @Composable
-private fun GuideSource(onLogin: () -> Unit) {
-    Text("课表从哪里来", style = MaterialTheme.typography.headlineMedium, color = HezhiColors.Ink, fontWeight = FontWeight.SemiBold)
+private fun GuideSource(viewModel: MainViewModel) {
+    val savedAccount by viewModel.academicDirectAccount.collectAsState()
+    val syncState by viewModel.academicDirectSync.collectAsState()
+    var account by remember(savedAccount) { mutableStateOf(savedAccount) }
+    var password by remember { mutableStateOf("") }
+    Text("输入学号和密码", style = MaterialTheme.typography.headlineMedium, color = HezhiColors.Ink, fontWeight = FontWeight.SemiBold)
     Spacer(Modifier.height(8.dp))
-    Text("可以先选择任意一种，之后都能在课程表右上角「+」里重新操作。", style = MaterialTheme.typography.bodyMedium, color = HezhiColors.Titanium)
+    Text(
+        "输入学号和学校统一身份认证密码，直接读取当前学期课表，不需要在网页里登录。",
+        style = MaterialTheme.typography.bodyMedium,
+        color = HezhiColors.Titanium,
+    )
     Spacer(Modifier.height(14.dp))
-    GlassCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
-        Text("教务同步", style = MaterialTheme.typography.titleMedium, color = HezhiColors.Ink)
-        Text("打开学校统一身份认证并读取课表，登录可选。", style = MaterialTheme.typography.bodySmall, color = HezhiColors.Titanium)
-        Spacer(Modifier.height(8.dp))
-        HezhiSecondaryButton("去教务登录", onClick = onLogin, modifier = Modifier.fillMaxWidth())
-    }
+    AcademicDirectLoginCard(
+        account = account,
+        onAccountChange = {
+            account = it
+            viewModel.clearAcademicDirectSyncState()
+        },
+        password = password,
+        onPasswordChange = {
+            password = it
+            viewModel.clearAcademicDirectSyncState()
+        },
+        busy = syncState.running,
+        success = syncState.success,
+        message = syncState.message,
+        onSubmit = {
+            val term = AcademicDefaults.currentTerm()
+            viewModel.syncAcademicDirect(account.trim(), password, term.year, term.term)
+        },
+        buttonText = "登录并获取课表",
+        busyText = "正在登录并读取课表…",
+    )
     Spacer(Modifier.height(10.dp))
-    GlassCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
-        Text("图片导入 / 手动添加", style = MaterialTheme.typography.titleMedium, color = HezhiColors.Ink)
-        Text("选择课表图片在本机 OCR 识别，或手动添加课程。", style = MaterialTheme.typography.bodySmall, color = HezhiColors.Titanium)
-        Spacer(Modifier.height(8.dp))
-        Text("完成后可在「课程表 → 右上角 +」找到这些入口。", style = MaterialTheme.typography.bodySmall, color = HezhiColors.Titanium2)
-    }
+    Text(
+        "直连失败时，可稍后在课程表右上角「+」里选择「网页登录获取课表」作为备用方式；也可以先跳过，稍后设置。",
+        style = MaterialTheme.typography.bodySmall,
+        color = HezhiColors.Titanium2,
+    )
 }
 
 @Composable

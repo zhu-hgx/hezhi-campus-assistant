@@ -100,6 +100,7 @@ import com.hezhi.assistant.timetable.ParsedCourse
 import com.hezhi.assistant.timetable.TimetableImportOutcome
 import com.hezhi.assistant.ui.CalendarSection
 import com.hezhi.assistant.ui.DateJumpSheet
+import com.hezhi.assistant.ui.AcademicDirectLoginCard
 import com.hezhi.assistant.ui.CalloutBox
 import com.hezhi.assistant.ui.CalloutTone
 import com.hezhi.assistant.ui.EmptyStateCard
@@ -166,6 +167,7 @@ private sealed interface TimetableOverlay {
     data object CourseEditor : TimetableOverlay
     data object CourseDelete : TimetableOverlay
     data class ManageDelete(val ids: Set<String>) : TimetableOverlay
+    data object DirectSync : TimetableOverlay
     data object Sync : TimetableOverlay
     data object Import : TimetableOverlay
     data object Semester : TimetableOverlay
@@ -396,7 +398,7 @@ fun TimetableScreen(
                 title = "课程表",
                 subtitle = when {
                     courses.isEmpty() && academicStatus.loggedIn ->
-                        "已登录教务系统 · 点击「从教务同步」获取课表"
+                        "已登录教务系统 · 点击右上角「+」获取课表"
                     courses.isEmpty() -> "通过学校教务同步或图片导入课程表"
                     else -> "已保存 ${courses.size} 门课程 · 第 $week 周 · 点击课程可校正"
                 },
@@ -531,6 +533,10 @@ fun TimetableScreen(
                         onAdd = { origin ->
                             courseEditor = CourseFormState()
                             pushOverlay(TimetableOverlay.CourseEditor, origin)
+                        },
+                        onDirectSync = { origin ->
+                            viewModel.clearAcademicDirectSyncState()
+                            pushOverlay(TimetableOverlay.DirectSync, origin)
                         },
                         onSync = { origin -> pushOverlay(TimetableOverlay.Sync, origin) },
                         onImport = { origin ->
@@ -682,6 +688,17 @@ fun TimetableScreen(
                         },
                     )
 
+                    TimetableOverlay.DirectSync -> AcademicDirectSyncSheet(
+                        viewModel = viewModel,
+                        status = academicStatus,
+                        onDismiss = { closeTopOverlay() },
+                        onWebSync = { year, termNo ->
+                            viewModel.clearAcademicDirectSyncState()
+                            clearAllOverlays()
+                            launchSync(year, termNo, wantTermStart = true, forceLogin = false)
+                        },
+                    )
+
                     TimetableOverlay.Import -> importOverlayOutcome?.let { outcome ->
                         ImportResultSheet(
                             outcome = outcome,
@@ -760,6 +777,7 @@ private fun ConfirmOverlayContent(
 private fun CourseActionSheet(
     onDismiss: () -> Unit,
     onAdd: (Offset) -> Unit,
+    onDirectSync: (Offset) -> Unit,
     onSync: (Offset) -> Unit,
     onImport: (Offset) -> Unit,
     onSample: (Offset) -> Unit,
@@ -784,7 +802,8 @@ private fun CourseActionSheet(
     ) {
         Text("课程", style = MaterialTheme.typography.labelMedium, color = HezhiColors.Titanium)
         ActionRow("添加课程", "名称、星期、节次、周次、教室、教师、校区", onAdd)
-        ActionRow("教务同步", "登录学校系统并读取课表", onSync)
+        ActionRow("学号密码获取课表", "直接登录学校系统并读取当前学期课表", onDirectSync)
+        ActionRow("网页登录获取课表", "打开学校统一身份认证页面，读取课表（备用）", onSync)
         Column(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White),
         ) {
@@ -1301,9 +1320,9 @@ private fun AcademicSyncCard(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = if (status.loggedIn) {
-                        "已登录学校统一身份认证，可只读同步正方教务课表、校历与教务信息。"
+                        "已保存教务登录会话，可只读同步专业管理系统课表；也保留网页登录备用入口。"
                     } else {
-                        "通过学校统一身份认证登录正方教务，只读同步课表；登录页由学校官方提供。"
+                        "支持学号密码直连，也保留学校官方网页登录；只读同步课表。"
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = HezhiColors.Titanium,
@@ -1330,7 +1349,7 @@ private fun AcademicSyncCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             HezhiPrimaryButton(
-                text = if (status.loggedIn) "从教务同步" else "登录教务并同步",
+                text = "获取课表",
                 onClick = onSync,
                 icon = Icons.Rounded.Sync,
             )
@@ -1350,7 +1369,7 @@ private fun AcademicSyncCard(
             )
             Spacer(Modifier.width(5.dp))
             Text(
-                text = "本 App 不读取、不保存教务账号密码；只发送查询请求，不修改教务数据。",
+                text = "直连登录的学号、密码和会话 Cookie 使用 Android Keystore 加密保存；只发送查询请求，不修改教务数据。",
                 style = MaterialTheme.typography.bodySmall,
                 color = HezhiColors.Titanium2,
             )
@@ -1441,6 +1460,111 @@ private fun TodayCard(
     }
 }
 
+@Composable
+private fun AcademicDirectSyncSheet(
+    viewModel: MainViewModel,
+    status: AcademicStatus,
+    onDismiss: () -> Unit,
+    onWebSync: (Int, Int) -> Unit,
+) {
+    val defaultTerm = remember { AcademicDefaults.currentTerm() }
+    val savedAccount by viewModel.academicDirectAccount.collectAsState()
+    val syncState by viewModel.academicDirectSync.collectAsState()
+    var year by rememberSaveable { mutableIntStateOf(defaultTerm.year) }
+    var termNo by rememberSaveable { mutableIntStateOf(defaultTerm.term) }
+    var account by remember(savedAccount) { mutableStateOf(savedAccount) }
+    var password by remember { mutableStateOf("") }
+
+    LaunchedEffect(syncState.success) {
+        if (syncState.success == true) onDismiss()
+    }
+
+    RevealPageScaffold(
+        title = "学号密码获取课表",
+        onClose = onDismiss,
+    ) {
+        Text(
+            text = "直接登录学校统一身份认证并读取当前学期课表，不需要打开网页。",
+            style = MaterialTheme.typography.bodyMedium,
+            color = HezhiColors.Titanium,
+        )
+        Spacer(Modifier.height(14.dp))
+        AcademicTermCard(
+            year = year,
+            termNo = termNo,
+            onYearChange = { year = it.coerceIn(2000, 2100) },
+            onTermChange = { termNo = it.coerceIn(1, 3) },
+        )
+        Spacer(Modifier.height(12.dp))
+        if (status.directLoggedIn) {
+            Text(
+                text = "已保存教务会话和加密密码：密码可以留空直接同步，输入新密码时会重新登录验证。",
+                style = MaterialTheme.typography.bodySmall,
+                color = HezhiColors.Jade,
+            )
+            Spacer(Modifier.height(8.dp))
+        } else if (status.directPasswordSaved) {
+            Text(
+                text = "已加密保存密码：会话失效时会自动用保存的密码重新登录，密码可以留空。",
+                style = MaterialTheme.typography.bodySmall,
+                color = HezhiColors.Jade,
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+        AcademicDirectLoginCard(
+            account = account,
+            onAccountChange = {
+                account = it
+                viewModel.clearAcademicDirectSyncState()
+            },
+            password = password,
+            onPasswordChange = {
+                password = it
+                viewModel.clearAcademicDirectSyncState()
+            },
+            busy = syncState.running,
+            success = syncState.success,
+            message = syncState.message,
+            onSubmit = {
+                viewModel.syncAcademicDirect(account.trim(), password, year, termNo)
+            },
+            buttonText = "学号密码获取课表",
+            busyText = "正在登录并读取课表…",
+            helperText = if (status.directLoggedIn || status.directPasswordSaved) {
+                "学号、密码和会话 Cookie 使用 Android Keystore 加密保存在本机；清除教务登录会话时会一并删除。直连暂时只支持第一、第二学期。"
+            } else {
+                "登录成功后学号、密码和会话 Cookie 会使用 Android Keystore 加密保存在本机。直连暂时只支持第一、第二学期。"
+            },
+        )
+        Spacer(Modifier.height(8.dp))
+        TextButton(
+            onClick = { onWebSync(year, termNo) },
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        ) {
+            Text(
+                text = "直连失败？改用网页登录获取课表",
+                color = HezhiColors.Ink,
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+        if (status.directLoggedIn || status.directPasswordSaved) {
+            TextButton(
+                onClick = {
+                    viewModel.logoutAcademic()
+                    onDismiss()
+                },
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            ) {
+                Text(
+                    text = "清除教务登录会话与保存的密码",
+                    color = HezhiColors.Titanium,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AcademicSyncSheet(
@@ -1455,14 +1579,14 @@ private fun AcademicSyncSheet(
     var wantTermStart by rememberSaveable { mutableStateOf(true) }
 
     RevealPageScaffold(
-        title = "同步教务课表",
+        title = "网页登录获取课表",
         onClose = onDismiss,
     ) {
         Text(
-            text = if (status.loggedIn) {
-                "将复用已登录的教务会话；如果会话过期，会自动打开学校统一认证页面。"
+            text = if (status.webLoggedIn) {
+                "将复用网页登录建立的教务会话；如果会话过期，会自动打开学校统一认证页面。"
             } else {
-                "下一步会打开学校统一身份认证页面，验证码也在官方页面输入；本 App 不保存账号密码。"
+                "通过学校官方统一身份认证页面登录后读取课表，作为学号密码直连失败时的备用方式。"
             },
             style = MaterialTheme.typography.bodyMedium,
             color = HezhiColors.Titanium,
@@ -1487,12 +1611,12 @@ private fun AcademicSyncSheet(
         }
         Spacer(Modifier.height(16.dp))
         HezhiPrimaryButton(
-            text = if (status.loggedIn) "从教务同步" else "登录并同步",
+            text = if (status.webLoggedIn) "网页登录并同步" else "打开网页登录并同步",
             onClick = { onSync(year, termNo, wantTermStart, false) },
             icon = Icons.Rounded.Sync,
             modifier = Modifier.fillMaxWidth(),
         )
-        if (status.loggedIn) {
+        if (status.webLoggedIn) {
             TextButton(
                 onClick = { onSync(year, termNo, wantTermStart, true) },
                 modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -1508,7 +1632,7 @@ private fun AcademicSyncSheet(
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             ) {
                 Text(
-                    text = "清除教务登录会话",
+                    text = "清除教务登录会话与密码",
                     color = HezhiColors.Titanium,
                     style = MaterialTheme.typography.labelSmall,
                 )

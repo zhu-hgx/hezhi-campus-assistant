@@ -61,7 +61,8 @@ import org.json.JSONObject
  * 教务系统的 WebView 桥。
  *
  * 设计原则：
- * - 登录、验证码、二次校验全部在学校官方网页里完成；App 不收集账号密码。
+ * - 作为网页备选登录入口，登录、验证码、二次校验全部在学校官方网页里完成；
+ *   这条网页链路本身不收集账号密码（直连登录由 AcademicDirectClient 单独处理）。
  * - 之后的只读查询在同一 WebView 的页面上下文里用 XMLHttpRequest 发出，
  *   自动带上 WebView 的 Cookie，并由 WebVPN 的前端逻辑改写路径；不把 Cookie
  *   复制出来交给原生网络栈，避免 WebVPN 会话失效/路径二次改写。

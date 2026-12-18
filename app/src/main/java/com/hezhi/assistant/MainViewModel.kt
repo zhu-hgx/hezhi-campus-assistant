@@ -6,6 +6,9 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.hezhi.assistant.academic.AcademicDefaults
+import com.hezhi.assistant.academic.AcademicDirectClient
+import com.hezhi.assistant.academic.AcademicDirectResult
+import com.hezhi.assistant.academic.AcademicDirectStore
 import com.hezhi.assistant.academic.AcademicParsers
 import com.hezhi.assistant.academic.AcademicSessionStore
 import com.hezhi.assistant.academic.AcademicStatus
@@ -44,6 +47,12 @@ data class SessionUi(
     val profile: LearningProfile? = null,
 )
 
+data class AcademicDirectSyncState(
+    val running: Boolean = false,
+    val success: Boolean? = null,
+    val message: String = "",
+)
+
 /** 首次设置步骤数量，需与 OnboardingScreen 中的 GUIDE_STEPS 保持一致。 */
 const val ONBOARDING_STEP_COUNT = 5
 
@@ -70,6 +79,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val context = app.applicationContext
     private val store = LocalStore(File(app.filesDir, "store"))
     private val auth = ChaoxingApi(app)
+    private val academicDirectStore = AcademicDirectStore(app)
+    private val academicDirectClient = AcademicDirectClient(academicDirectStore)
 
     private val _courses = MutableStateFlow(store.loadCourses())
     val courses: StateFlow<List<Course>> = _courses.asStateFlow()
@@ -139,6 +150,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _academicStatus = MutableStateFlow(AcademicSessionStore.status(context))
     val academicStatus: StateFlow<AcademicStatus> = _academicStatus.asStateFlow()
+
+    private val _academicDirectAccount = MutableStateFlow(academicDirectStore.account())
+    val academicDirectAccount: StateFlow<String> = _academicDirectAccount.asStateFlow()
+
+    private val _academicDirectSync = MutableStateFlow(AcademicDirectSyncState())
+    val academicDirectSync: StateFlow<AcademicDirectSyncState> = _academicDirectSync.asStateFlow()
 
     private val _session = MutableStateFlow(SessionUi())
     val session: StateFlow<SessionUi> = _session.asStateFlow()
@@ -457,6 +474,88 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _academicStatus.value = AcademicSessionStore.status(context)
     }
 
+    fun clearAcademicDirectSyncState() {
+        _academicDirectSync.value = AcademicDirectSyncState()
+    }
+
+    /**
+     * 直接登录学校 WebVPN/统一身份认证并读取学生课表。
+     * 学号、密码和会话 Cookie 使用 Android Keystore 加密保存。
+     * 填写新密码时会重新登录验证；不填时优先复用会话，会话失效后用已保存密码登录。
+     */
+    fun syncAcademicDirect(
+        account: String,
+        password: String,
+        year: Int,
+        termNo: Int,
+    ) {
+        if (_academicDirectSync.value.running) return
+        val cleanAccount = account.trim()
+        if (cleanAccount.isBlank()) {
+            _academicDirectSync.value = AcademicDirectSyncState(
+                success = false,
+                message = "请输入学号",
+            )
+            return
+        }
+        if (
+            password.isBlank() &&
+            !academicDirectStore.hasSession() &&
+            academicDirectStore.password().isBlank()
+        ) {
+            _academicDirectSync.value = AcademicDirectSyncState(
+                success = false,
+                message = "请输入统一身份认证密码",
+            )
+            return
+        }
+        viewModelScope.launch {
+            _academicDirectSync.value = AcademicDirectSyncState(
+                running = true,
+                message = "正在登录学校系统并读取课表…",
+            )
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    academicDirectClient.sync(cleanAccount, password, year, termNo.coerceIn(1, 3))
+                }
+                when (result) {
+                    is AcademicDirectResult.Success -> {
+                        val payload = JSONObject().apply {
+                            put("ok", true)
+                            put("data", result.report.toJson())
+                        }
+                        val applied = applyAcademicSchedule(payload)
+                        if (applied) {
+                            _academicDirectSync.value = AcademicDirectSyncState(
+                                success = true,
+                                message = "已读取 ${result.report.courses.size} 门课程",
+                            )
+                        } else {
+                            _academicDirectSync.value = AcademicDirectSyncState(
+                                success = false,
+                                message = "课表读取成功，但未保存课程，请重试或改用网页登录获取课表",
+                            )
+                        }
+                    }
+                    is AcademicDirectResult.Failure -> {
+                        _academicDirectSync.value = AcademicDirectSyncState(
+                            success = false,
+                            message = result.message,
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                _academicDirectSync.value = AcademicDirectSyncState(
+                    success = false,
+                    message = "直连教务失败：${e.message ?: "未知错误"}；可改用网页登录获取课表",
+                )
+            } finally {
+                _academicDirectAccount.value = academicDirectStore.account()
+                refreshAcademicStatus()
+            }
+        }
+    }
+
     /**
      * 应用一次教务课表同步结果。只替换 source = zf 的课程，图片导入/手动添加的课程保留。
      * 返回是否真正写入了课程。
@@ -515,6 +614,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun logoutAcademic() {
         AcademicSessionStore.clearCookies(context)
+        academicDirectClient.clearSession()
+        academicDirectStore.clearPassword()
+        _academicDirectAccount.value = academicDirectStore.account()
+        _academicDirectSync.value = AcademicDirectSyncState()
         refreshAcademicStatus()
         showMessage("已清除教务登录会话")
     }

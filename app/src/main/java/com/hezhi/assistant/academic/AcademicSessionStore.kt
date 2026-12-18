@@ -5,6 +5,9 @@ import android.webkit.CookieManager
 
 data class AcademicStatus(
     val loggedIn: Boolean = false,
+    val webLoggedIn: Boolean = false,
+    val directLoggedIn: Boolean = false,
+    val directPasswordSaved: Boolean = false,
     val baseUrl: String = "",
     val lastSyncAt: Long = 0L,
     val lastTerm: AcademicTerm? = null,
@@ -15,8 +18,9 @@ data class AcademicStatus(
 /**
  * 教务登录状态。
  *
- * 这里只保存「登录是否已建立」和本次同步的学期信息，不保存账号密码。
- * 真正的会话 Cookie 由系统 WebView 的 CookieManager 保存（与浏览器同等待遇）。
+ * 这里只保存 WebView 模式的「登录是否已建立」和本次同步的学期信息，不保存账号密码。
+ * WebView 模式的会话 Cookie 由系统 WebView 的 CookieManager 保存；直连模式的 Cookie
+ * 由 [AcademicDirectStore] 使用 Android Keystore 加密保存。
  */
 object AcademicSessionStore {
     private const val PREFS = "academic_session"
@@ -51,14 +55,22 @@ object AcademicSessionStore {
     fun termStart(context: Context): String =
         prefs(context).getString(K_TERM_START, "").orEmpty()
 
-    fun status(context: Context): AcademicStatus = AcademicStatus(
-        loggedIn = isLoggedIn(context),
-        baseUrl = baseUrl(context),
-        lastSyncAt = lastSyncAt(context),
-        lastTerm = lastTerm(context),
-        lastCourseCount = lastCourseCount(context),
-        termStart = termStart(context),
-    )
+    fun status(context: Context): AcademicStatus {
+        val webLoggedIn = isLoggedIn(context)
+        val directStore = runCatching { AcademicDirectStore(context) }.getOrNull()
+        val directLoggedIn = directStore?.hasSession() == true
+        return AcademicStatus(
+            loggedIn = webLoggedIn || directLoggedIn,
+            webLoggedIn = webLoggedIn,
+            directLoggedIn = directLoggedIn,
+            directPasswordSaved = directStore?.password()?.isNotBlank() == true,
+            baseUrl = baseUrl(context),
+            lastSyncAt = lastSyncAt(context),
+            lastTerm = lastTerm(context),
+            lastCourseCount = lastCourseCount(context),
+            termStart = termStart(context),
+        )
+    }
 
     fun saveSession(context: Context, baseUrl: String, homeUrl: String) {
         if (baseUrl.isBlank()) return

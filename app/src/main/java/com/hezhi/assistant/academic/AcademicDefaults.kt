@@ -26,15 +26,20 @@ data class AcademicTerm(val year: Int, val term: Int) {
 /**
  * 合肥职业技术学院 / 教务处相关常量。
  *
- * 学校统一身份认证（CAS）在 WebVPN 网关后面，登录表单带验证码，因此 App 不保存账号密码，
- * 也不直接 POST 登录；登录与 Cookie 全部交给系统 WebView 中的学校官方页面完成。
- * 教务接口按开源项目 whliao5am/zfnew（新版正方）的只读查询端点实现。
+ * 学校统一身份认证（CAS）在 WebVPN 网关后面。直连模式由 AcademicDirectClient
+ * 复刻登录页表单并读取专业管理系统课表；密码只在本次登录中使用、不落盘。
+ * WebView 仍作为备用登录与网页读取入口。新版正方接口按开源项目 whliao5am/zfnew
+ * 的只读查询端点保留，但学校当前实际使用的是 /edu_major/ 专业管理系统。
  */
 object AcademicDefaults {
     /** 学校统一身份认证入口（由用户提供，CAS → 教务服务 /edu_major/）。 */
     const val CAS_URL =
         "https://hfzy.vpn.htc.edu.cn:10443/https/webvpn3fcd2ad6ffa12167dd64a6226077d35a/rod_cas_server/login" +
             "?service=https%3A%2F%2Fzygl.htc.edu.cn%3A9080%2Fedu_major%2F"
+
+    /** 经 WebVPN 登录后回跳的统一认证 service 地址（与 CAS 页面实际跳转一致）。 */
+    const val ENLINK_CAS_SERVICE =
+        "https://hfzy.vpn.htc.edu.cn:10443/enlink/api/client/callback/cas"
 
     /** WebVPN 网关源地址；用于清理本校教务登录 Cookie。 */
     const val WEBVPN_ORIGIN = "https://hfzy.vpn.htc.edu.cn:10443"
