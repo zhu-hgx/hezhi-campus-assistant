@@ -5,7 +5,7 @@
     android:initialLayout="@layout/widget_schedule_2x2"
     android:minHeight="130dp"
     android:minWidth="130dp"
-    android:previewImage="@mipmap/ic_launcher"
+    android:previewImage="@drawable/widget_preview_2x2"
     android:previewLayout="@layout/widget_schedule_2x2"
     android:resizeMode="horizontal|vertical"
     android:targetCellHeight="2"

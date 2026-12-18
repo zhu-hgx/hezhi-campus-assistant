@@ -50,6 +50,64 @@ data class WidgetSnapshot(
 )
 
 object WidgetData {
+    /** 首次设置或桌面上还没有课程时，在小部件中心展示的示例样式。 */
+    fun demoSnapshot(): WidgetSnapshot {
+        val courses = listOf(
+            WidgetCourse(
+                key = "demo-1",
+                name = "计算机网络基础",
+                place = "G教学楼C-206教室",
+                teacher = "王老师",
+                startPeriod = 1,
+                endPeriod = 2,
+                start = LocalTime.of(8, 20),
+                end = LocalTime.of(9, 55),
+                state = WidgetCourse.UPCOMING,
+                colorIndex = 0,
+            ),
+            WidgetCourse(
+                key = "demo-2",
+                name = "高等数学",
+                place = "G教学楼C-305教室",
+                teacher = "李老师",
+                startPeriod = 3,
+                endPeriod = 4,
+                start = LocalTime.of(10, 15),
+                end = LocalTime.of(11, 50),
+                state = WidgetCourse.UPCOMING,
+                colorIndex = 1,
+            ),
+            WidgetCourse(
+                key = "demo-3",
+                name = "大学英语",
+                place = "G教学楼C-206教室",
+                teacher = "王老师",
+                startPeriod = 5,
+                endPeriod = 6,
+                start = LocalTime.of(14, 0),
+                end = LocalTime.of(15, 35),
+                state = WidgetCourse.UPCOMING,
+                colorIndex = 2,
+            ),
+            WidgetCourse(
+                key = "demo-4",
+                name = "体育",
+                place = "操场",
+                teacher = "赵老师",
+                startPeriod = 7,
+                endPeriod = 8,
+                start = LocalTime.of(15, 50),
+                end = LocalTime.of(17, 25),
+                state = WidgetCourse.UPCOMING,
+                colorIndex = 3,
+            ),
+        )
+        return WidgetSnapshot(
+            board = WidgetDayBoard("今天 / 周五", "今天 / 周五", "第 16 周", courses, ""),
+            refreshMinutes = 30,
+        )
+    }
+
     fun load(context: Context): WidgetSnapshot {
         val store = LocalStore(File(context.filesDir, "store"))
         val courses = store.loadCourses()

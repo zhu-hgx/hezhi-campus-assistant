@@ -110,6 +110,8 @@ private class JobSlot {
 private sealed interface SettingsOverlay {
     data object Menu : SettingsOverlay
     data object Settings : SettingsOverlay
+    data object Widgets : SettingsOverlay
+    data object Legal : SettingsOverlay
     data object About : SettingsOverlay
 }
 
@@ -145,6 +147,11 @@ private class HardEdgeNestedScrollConnection(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HezhiApp(viewModel: MainViewModel) {
+    val legalAccepted by viewModel.legalAccepted.collectAsState()
+    if (!legalAccepted) {
+        LegalAgreementScreen(onAgree = viewModel::acceptLegalAgreement)
+        return
+    }
     val guideDone by viewModel.guideDone.collectAsState()
     if (!guideDone) {
         OnboardingScreen(viewModel)
@@ -313,6 +320,14 @@ fun HezhiApp(viewModel: MainViewModel) {
                         SettingsOverlay.Settings -> SettingsSheet(
                             viewModel = viewModel,
                             onDismiss = { closeTopSettingsOverlay() },
+                            onOpenWidgets = { origin -> pushSettingsOverlay(SettingsOverlay.Widgets, origin) },
+                            onOpenLegal = { origin -> pushSettingsOverlay(SettingsOverlay.Legal, origin) },
+                        )
+                        SettingsOverlay.Widgets -> WidgetCenterPage(
+                            onDismiss = { closeTopSettingsOverlay() },
+                        )
+                        SettingsOverlay.Legal -> LegalReaderSheet(
+                            onClose = { closeTopSettingsOverlay() },
                         )
                         SettingsOverlay.About -> AboutSheet(
                             viewModel = viewModel,
@@ -462,7 +477,7 @@ private fun SettingsMenuSheet(
         onClose = onDismiss,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        MenuRow("设置", "低设备模式、自检与诊断", onOpenSettings)
+        MenuRow("设置", "低设备模式、小组件与自检诊断", onOpenSettings)
         MenuRow("关于 / 说明", "功能说明与数据保存方式", onOpenAbout)
     }
 }

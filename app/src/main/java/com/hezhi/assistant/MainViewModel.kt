@@ -1,6 +1,7 @@
 package com.hezhi.assistant
 
 import android.app.Application
+import com.hezhi.assistant.legal.LegalDocuments
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -43,6 +44,9 @@ data class SessionUi(
     val profile: LearningProfile? = null,
 )
 
+/** 首次设置步骤数量，需与 OnboardingScreen 中的 GUIDE_STEPS 保持一致。 */
+const val ONBOARDING_STEP_COUNT = 5
+
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         const val KEY_SEMESTER_START = "semester_start"
@@ -60,6 +64,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         const val KEY_DAY_VIEW = "timetable_day_view"
         const val KEY_GUIDE_DONE = "onboarding_done"
         const val KEY_GUIDE_STEP = "onboarding_step"
+        const val KEY_LEGAL_ACCEPTED = "legal_accepted_version"
     }
 
     private val context = app.applicationContext
@@ -124,8 +129,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val dayView: StateFlow<Boolean> = _dayView.asStateFlow()
     private val _guideDone = MutableStateFlow(store.loadSetting(KEY_GUIDE_DONE) == "1")
     val guideDone: StateFlow<Boolean> = _guideDone.asStateFlow()
-    private val _guideStep = MutableStateFlow(store.loadSetting(KEY_GUIDE_STEP)?.toIntOrNull()?.coerceIn(0, 3) ?: 0)
+    private val _guideStep = MutableStateFlow(store.loadSetting(KEY_GUIDE_STEP)?.toIntOrNull()?.coerceIn(0, ONBOARDING_STEP_COUNT - 1) ?: 0)
     val guideStep: StateFlow<Int> = _guideStep.asStateFlow()
+
+    private val _legalAccepted = MutableStateFlow(
+        store.loadSetting(KEY_LEGAL_ACCEPTED) == LegalDocuments.versionHash,
+    )
+    val legalAccepted: StateFlow<Boolean> = _legalAccepted.asStateFlow()
 
     private val _academicStatus = MutableStateFlow(AcademicSessionStore.status(context))
     val academicStatus: StateFlow<AcademicStatus> = _academicStatus.asStateFlow()
@@ -404,9 +414,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setGuideStep(step: Int) {
-        val value = step.coerceIn(0, 3)
+        val value = step.coerceIn(0, ONBOARDING_STEP_COUNT - 1)
         store.saveSetting(KEY_GUIDE_STEP, value.toString())
         _guideStep.value = value
+    }
+
+    fun acceptLegalAgreement() {
+        store.saveSetting(KEY_LEGAL_ACCEPTED, LegalDocuments.versionHash)
+        _legalAccepted.value = true
     }
 
     fun finishGuide() {

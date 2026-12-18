@@ -48,7 +48,7 @@ import com.hezhi.assistant.ui.theme.HezhiColors
 import com.hezhi.assistant.ui.theme.HezhiPageTokens
 import java.time.LocalDate
 
-private val GUIDE_STEPS = listOf("介绍", "课表来源", "学期作息", "完成")
+private val GUIDE_STEPS = listOf("介绍", "课表来源", "学期作息", "桌面小组件", "完成")
 
 @Composable
 fun OnboardingScreen(viewModel: MainViewModel) {
@@ -135,6 +135,7 @@ fun OnboardingScreen(viewModel: MainViewModel) {
                             defaultApplied = true
                         },
                     )
+                    3 -> GuideWidgets()
                     else -> GuideDone(
                         courseCount = courses.size,
                         semesterStart = semesterStart,
@@ -267,10 +268,34 @@ private fun GuidePreferences(
 }
 
 @Composable
+private fun GuideWidgets() {
+    Text(
+        "桌面小组件",
+        style = MaterialTheme.typography.headlineMedium,
+        color = HezhiColors.Ink,
+        fontWeight = FontWeight.SemiBold,
+    )
+    Spacer(Modifier.height(8.dp))
+    Text(
+        "把课表 4×2 或 2×2 小部件放到桌面，下课抬头就能看到接下来要上的课；今日课程上完后会自动预告明日课程。",
+        style = MaterialTheme.typography.bodyLarge,
+        color = HezhiColors.Titanium,
+    )
+    Spacer(Modifier.height(6.dp))
+    Text(
+        "可以现在添加，也可以稍后在右下角设置 → 桌面小组件里再次添加。部分手机桌面需要手动允许「桌面快捷方式」权限。",
+        style = MaterialTheme.typography.bodyMedium,
+        color = HezhiColors.Titanium2,
+    )
+    Spacer(Modifier.height(14.dp))
+    WidgetSetupCards()
+}
+
+@Composable
 private fun GuideDone(courseCount: Int, semesterStart: LocalDate?, hasEvening: Boolean) {
     Text("准备完成", style = MaterialTheme.typography.headlineMedium, color = HezhiColors.Ink, fontWeight = FontWeight.SemiBold)
     Spacer(Modifier.height(8.dp))
-    Text("你现在可以进入主页，之后随时在课程表右上角「+」里修改课表来源和作息设置。", style = MaterialTheme.typography.bodyMedium, color = HezhiColors.Titanium)
+    Text("你现在可以进入主页，之后随时在课程表右上角「+」里修改课表来源和作息，也可以在右下角设置 → 桌面小组件里再次添加小部件。", style = MaterialTheme.typography.bodyMedium, color = HezhiColors.Titanium)
     Spacer(Modifier.height(14.dp))
     GlassCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
         GuideLine(Icons.Rounded.CheckCircle, "课程表：$courseCount 门课程")
