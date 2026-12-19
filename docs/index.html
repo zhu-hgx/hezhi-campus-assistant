@@ -16,8 +16,8 @@
       repoUrl: "https://github.com/zhu-hgx/hezhi-campus-assistant",
       releasesUrl: "https://github.com/zhu-hgx/hezhi-campus-assistant/releases",
       email: "TODO：待补充",
-      groupNumber: "TODO：待补充",
-      groupUrl: "TODO：待补充",
+      groupNumber: "674510182385",
+      groupUrl: "https://v.douyin.com/group/674510182385",
       defaultChannelId: "github",
       channels: [
         {
@@ -1556,7 +1556,7 @@
       height: 13px;
     }
 
-    /* 交流群 */
+    /* 抖音交流群 */
     .community-card {
       position: relative;
       overflow: hidden;
@@ -1940,7 +1940,7 @@
 
           <a class="btn btn-outline-red community-link" href="#community">
             <svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg>
-            加入交流群
+            加入抖音群
           </a>
 
           <div class="channels-head">
@@ -2155,16 +2155,16 @@
               <svg class="icon"><use href="#i-users"></use></svg>
             </span>
             <div>
-              <span class="section-kicker">COMMUNITY</span>
-              <h2 id="communityTitle">交流群</h2>
-              <p class="section-lead">进群反馈问题、交流使用体验。</p>
+              <span class="section-kicker">DOUYIN GROUP</span>
+              <h2 id="communityTitle">抖音交流群</h2>
+              <p class="section-lead">进抖音群反馈问题、交流使用体验。</p>
             </div>
           </div>
 
           <div class="group-row">
             <div class="group-number-wrap">
-              <span class="group-label">群号</span>
-              <strong id="groupNumber">TODO：待补充</strong>
+              <span class="group-label">抖音群号</span>
+              <strong id="groupNumber">674510182385</strong>
             </div>
             <button class="btn btn-secondary btn-small" id="copyGroupBtn" type="button">
               <svg class="icon" aria-hidden="true"><use href="#i-copy"></use></svg>
@@ -2172,33 +2172,16 @@
             </button>
           </div>
 
-          <button class="btn btn-primary community-join" id="joinGroupBtn" type="button">
+          <a
+            class="btn btn-primary community-join"
+            id="joinGroupBtn"
+            href="https://v.douyin.com/group/674510182385"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             <svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg>
-            一键加入交流群
-          </button>
-
-          <div class="community-foot">
-            <button
-              class="btn btn-secondary btn-small"
-              id="groupQrBtn"
-              type="button"
-              aria-expanded="false"
-              aria-controls="groupQrPanel"
-            >
-              <svg class="icon" aria-hidden="true"><use href="#i-qr"></use></svg>
-              群二维码（占位）
-            </button>
-            <span class="hint" id="communityHint">群号与二维码待补充</span>
-          </div>
-
-          <div class="qr-panel community-qr-panel" id="groupQrPanel" hidden>
-            <div class="qr-placeholder" aria-hidden="true">群二维码<br>占位</div>
-            <div class="qr-copy">
-              <strong>交流群二维码</strong>
-              <span>二维码图片待补充</span>
-              <span class="qr-note">补充群号后，可在此处替换为真实群二维码。</span>
-            </div>
-          </div>
+            一键加入抖音群
+          </a>
         </div>
       </section>
     </main>
@@ -2213,7 +2196,7 @@
           Releases
           <svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg>
         </a>
-        <a class="footer-link" href="#community">交流群</a>
+        <a class="footer-link" href="#community">抖音群</a>
       </nav>
       <p class="footer-contact">
         联系作者邮箱：<a id="authorEmail" href="#">TODO：待补充</a>
@@ -2537,10 +2520,6 @@
         const groupNumber = $("#groupNumber");
         const copyGroup = $("#copyGroupBtn");
         const joinGroup = $("#joinGroupBtn");
-        const groupQr = $("#groupQrBtn");
-        const groupQrPanel = $("#groupQrPanel");
-        const communityHint = $("#communityHint");
-
         if (groupNumber) groupNumber.textContent = config.groupNumber;
 
         if (copyGroup) {
@@ -2555,26 +2534,15 @@
         }
 
         if (joinGroup) {
-          joinGroup.addEventListener("click", () => {
-            if (isPlaceholder(config.groupUrl)) {
-              showToast("交流群链接待补充");
-              return;
-            }
-            window.open(config.groupUrl, "_blank", "noopener,noreferrer");
-          });
-        }
-
-        if (groupQr && groupQrPanel) {
-          groupQr.addEventListener("click", () => {
-            const willOpen = groupQrPanel.hidden;
-            groupQrPanel.hidden = !willOpen;
-            groupQr.setAttribute("aria-expanded", willOpen ? "true" : "false");
-          });
-        }
-
-        if (communityHint) {
-          const configured = !isPlaceholder(config.groupNumber) && !isPlaceholder(config.groupUrl);
-          communityHint.hidden = configured;
+          if (isPlaceholder(config.groupUrl)) {
+            joinGroup.href = "#community";
+            joinGroup.addEventListener("click", (event) => {
+              event.preventDefault();
+              showToast("抖音群链接待补充");
+            });
+          } else {
+            joinGroup.href = config.groupUrl;
+          }
         }
       }
 
