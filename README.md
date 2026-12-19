@@ -29,10 +29,12 @@
 | 渠道 | 适用网络 | 下载链接 |
 | --- | --- | --- |
 | **GitHub Releases（官方直连）** | 可访问 GitHub 的网络 | [最新版本 v0.11.0](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest) · [全部历史版本](https://github.com/zhu-hgx/hezhi-campus-assistant/releases) |
-| **CDN 主线（TODO：待补充）** | 国内优先线路 | `TODO：待补充` |
-| **备用加速（TODO：待补充）** | 国内备用线路 | `TODO：待补充` |
+| **CDN 主线（gh-proxy.com）** | 国内优先线路 | [下载 v0.11.0 APK](https://gh-proxy.com/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.11.0/hezhi-assistant-0.11.0.apk) |
+| **亚太加速（gh-proxy.org）** | 海外 / 亚太加速线路 | [下载 v0.11.0 APK](https://gh-proxy.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.11.0/hezhi-assistant-0.11.0.apk) |
+| **多线备用代理（ghproxy.vip）** | 多线路备用 | [下载 v0.11.0 APK](https://ghproxy.vip/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.11.0/hezhi-assistant-0.11.0.apk) |
+| **国内备用节点（gh.h233.eu.org）** | 国内备用节点 | [下载 v0.11.0 APK](https://gh.h233.eu.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.11.0/hezhi-assistant-0.11.0.apk) |
 
-> 在微信 / QQ 内打开时，请改用系统浏览器下载。当前 Release 使用本机调试密钥签名，便于个人安装和覆盖升级；公开发布前请换成正式签名。主仓库 `dist/` 仅保留最新版，历史 APK 与源码包存放在 Releases。
+> 加速线路为第三方公共 GitHub 代理，线路可能随网络环境变化而失效，无法访问时请切换其他线路或使用官方直连。在微信 / QQ 内打开时，请改用系统浏览器下载。当前 Release 使用本机调试密钥签名，便于个人安装和覆盖升级；公开发布前请换成正式签名。主仓库 `dist/` 仅保留最新版，历史 APK 与源码包存放在 Releases。
 
 在手机「文件管理」中打开 APK 并按系统提示允许安装未知来源应用；已安装旧版本可直接覆盖升级。首次使用可在「关于」运行自检或一键诊断：自检不读取真实数据，一键诊断只做只读网络探测，不修改账号状态。
 
