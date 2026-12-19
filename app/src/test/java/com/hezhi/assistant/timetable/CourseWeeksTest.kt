@@ -14,6 +14,10 @@ class CourseWeeksTest {
         assertEquals((1..16 step 2).toSet(), CourseWeeks.parse("1-16周(单)"))
         assertEquals((2..16 step 2).toSet(), CourseWeeks.parse("1-16周(双)"))
         assertEquals((1..8).toSet() + (10..12).toSet(), CourseWeeks.parse("1-8周,10-12周"))
+        assertEquals(
+            setOf(1) + (6..19).toSet(),
+            CourseWeeks.parse("第1、6-19周"),
+        )
         assertEquals((1..8).toSet(), CourseWeeks.parse("1-8"))
     }
 

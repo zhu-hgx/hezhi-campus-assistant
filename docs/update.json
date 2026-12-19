@@ -1,0 +1,16 @@
+{
+  "versionCode": 41,
+  "versionName": "0.12.0",
+  "publishedAt": "2026-12-19",
+  "notes": [
+    "新增多课表管理与周网格编辑：切换当前课表、排序筛选、重命名、删除确认，支持空白格新建课程和课程详情查看。",
+    "课程表单支持多个时间段、背景色、校区和来源标签，保存前校验必填项、节次顺序和周次冲突。",
+    "教务同步、网页登录、图片导入和示例导入每次新建独立课表，不合并、不替换已有课表，已有当前表时不会自动切换。",
+    "旧版 courses.json 自动迁移为一张当前课表，原有课程数据保留。",
+    "启动后每天自动检查更新，发现新版本弹窗提示；更新说明可在右下角圆钮 → 关于 / 说明中查看。"
+  ],
+  "downloadPageUrl": "https://zhu-hgx.github.io/hezhi-campus-assistant/#download",
+  "apkUrl": "https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.12.0/hezhi-assistant-0.12.0.apk",
+  "sha256": "a3fe31484c404b3a82c6dbdc06cbb28424432f4d27f4ac484cfd6e3a4fc0b991",
+  "sizeBytes": 62384429
+}

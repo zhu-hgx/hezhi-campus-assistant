@@ -218,7 +218,10 @@ private fun coursesOnDate(
     fallbackWeek: Int,
 ): List<Course> {
     val week = CourseWeeks.currentWeek(semesterStart, date) ?: fallbackWeek
-    return courses.filter { it.weekday == date.dayOfWeek.value && CourseWeeks.includes(it.weeks, week) }
+    return courses.filter { course ->
+        course.slots.any { it.weekday == date.dayOfWeek.value } &&
+            CourseWeeks.includes(course.weeks, week)
+    }
 }
 
 @Composable
@@ -283,7 +286,7 @@ private fun CalendarDayCell(
                 Box(
                     Modifier
                         .size(4.dp)
-                        .background(coursePalette(course.name).accent, CircleShape),
+                        .background(coursePalette(course).accent, CircleShape),
                 )
             }
         }
@@ -328,7 +331,7 @@ private fun DayTimeline(
                     val right = ((endMin - startHour * 60) / totalMinutes).coerceIn(0f, 1f) * width
                     if (right > left) {
                         drawRoundRect(
-                            color = coursePalette(occurrence.course.name).accent,
+                            color = coursePalette(occurrence.course).accent,
                             topLeft = Offset(left + 1f, 7f),
                             size = Size((right - left - 2f).coerceAtLeast(2f), h - 14f),
                             cornerRadius = CornerRadius(5.dp.toPx()),

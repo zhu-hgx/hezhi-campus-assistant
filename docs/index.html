@@ -10,8 +10,8 @@
   <script>
     /* 所有可配置信息集中在这里；缺失的链接、群号、邮箱保持 TODO。 */
     const APP_CONFIG = {
-      version: "0.11.0",
-      apkSize: "约 59.4 MB",
+      version: "0.12.0",
+      apkSize: "约 59.5 MB",
       defaultTheme: "dark",
       repoUrl: "https://github.com/zhu-hgx/hezhi-campus-assistant",
       releasesUrl: "https://github.com/zhu-hgx/hezhi-campus-assistant/releases",
@@ -25,7 +25,7 @@
           name: "GitHub Releases",
           domain: "github.com",
           desc: "官方发布页 · 当前可用",
-          url: "https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.11.0/hezhi-assistant-0.11.0.apk",
+          url: "https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.12.0/hezhi-assistant-0.12.0.apk",
           available: true
         },
         {
@@ -33,7 +33,7 @@
           name: "CDN 主线",
           domain: "gh-proxy.com",
           desc: "国内加速线路 · 当前可用",
-          url: "https://gh-proxy.com/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.11.0/hezhi-assistant-0.11.0.apk",
+          url: "https://gh-proxy.com/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.12.0/hezhi-assistant-0.12.0.apk",
           available: true
         },
         {
@@ -41,7 +41,7 @@
           name: "亚太加速",
           domain: "gh-proxy.org",
           desc: "海外 / 亚太加速线路 · 当前可用",
-          url: "https://gh-proxy.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.11.0/hezhi-assistant-0.11.0.apk",
+          url: "https://gh-proxy.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.12.0/hezhi-assistant-0.12.0.apk",
           available: true
         },
         {
@@ -49,7 +49,7 @@
           name: "多线备用代理",
           domain: "ghproxy.vip",
           desc: "多线路备用 · 当前可用",
-          url: "https://ghproxy.vip/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.11.0/hezhi-assistant-0.11.0.apk",
+          url: "https://ghproxy.vip/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.12.0/hezhi-assistant-0.12.0.apk",
           available: true
         },
         {
@@ -57,11 +57,21 @@
           name: "国内备用节点",
           domain: "gh.h233.eu.org",
           desc: "国内备用节点 · 当前可用",
-          url: "https://gh.h233.eu.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.11.0/hezhi-assistant-0.11.0.apk",
+          url: "https://gh.h233.eu.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.12.0/hezhi-assistant-0.12.0.apk",
           available: true
         }
       ],
       changelog: [
+        {
+          version: "0.12.0",
+          items: [
+            "课表升级为多课表管理：筛选/排序、切换当前、重命名、删除确认和该课表网格编辑。",
+            "点空白格新建课程、点课程看详情；表单支持多个时间段、背景色、校区和来源标签。",
+            "导入课表每次新建独立课表，不合并、不替换已有课表；旧版课程自动迁移为当前课表。",
+            "启动后每天自动检查更新，发现新版本弹窗并打开官网下载页；关于页可手动检查。",
+            "隐私说明补充自动更新检查的只读网络访问说明。"
+          ]
+        },
         {
           version: "0.11.0",
           items: [

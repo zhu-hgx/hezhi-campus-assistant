@@ -65,4 +65,89 @@ class LocalStoreTest {
         assertFalse(dir.exists().not())
         assertNotNull(dir)
     }
+
+    @Test
+    fun migratesLegacyCoursesIntoCurrentTimetable() {
+        val dir = temp.newFolder("store-migrate")
+        val store = LocalStore(dir)
+        store.saveSetting("semester_start", "2026-08-31")
+        val legacy = Course(
+            id = "legacy-course",
+            name = "高等数学",
+            weekday = 1,
+            startPeriod = 1,
+            endPeriod = 2,
+            weeks = "1-16周",
+            classroom = "教A101",
+            source = "ocr",
+        )
+        store.saveCourses(listOf(legacy))
+
+        val tables = LocalStore(dir).loadTimetables()
+        assertEquals(1, tables.size)
+        val table = tables.single()
+        assertEquals("课程表", table.name)
+        assertEquals("2026-08-31", table.semesterStart)
+        assertTrue(table.isCurrent)
+        assertEquals(CourseSources.LEGACY, table.source)
+        assertEquals(16, table.totalWeeks)
+        assertEquals(listOf(legacy.id), table.courses.map { it.id })
+        assertEquals(table.id, table.courses.single().timetableId)
+        assertEquals(1, LocalStore(dir).loadCourses().size)
+    }
+
+    @Test
+    fun persistsTimetablesWithMultipleSlotsAndKeepsSingleCurrent() {
+        val dir = temp.newFolder("store-timetables")
+        val store = LocalStore(dir)
+        val first = Course(
+            id = "course-1",
+            name = "高等数学",
+            weekday = 1,
+            startPeriod = 1,
+            endPeriod = 2,
+            weeks = "1-19周",
+            classroom = "教A101",
+            source = CourseSources.OCR,
+            additionalSlots = listOf(CourseSlot(3, 3, 4)),
+            color = "blue",
+        )
+        val second = Course(
+            id = "course-2",
+            name = "大学英语",
+            weekday = 2,
+            startPeriod = 3,
+            endPeriod = 4,
+            weeks = "1-16周",
+            classroom = "教B203",
+            source = CourseSources.WEB,
+        )
+        store.saveTimetables(
+            listOf(
+                Timetable(
+                    id = "table-1",
+                    name = "课程表",
+                    isCurrent = true,
+                    source = CourseSources.OCR,
+                    courses = listOf(first),
+                ),
+                Timetable(
+                    id = "table-2",
+                    name = "课程表 2",
+                    isCurrent = true,
+                    source = CourseSources.WEB,
+                    courses = listOf(second),
+                ),
+            )
+        )
+
+        val tables = LocalStore(dir).loadTimetables()
+        assertEquals(2, tables.size)
+        assertEquals(1, tables.count { it.isCurrent })
+        val loadedFirst = tables.first { it.id == "table-1" }
+        assertEquals("table-1", loadedFirst.courses.single().timetableId)
+        assertEquals(listOf(CourseSlot(3, 3, 4)), loadedFirst.courses.single().additionalSlots)
+        assertEquals("blue", loadedFirst.courses.single().color)
+        assertEquals(19, loadedFirst.totalWeeks)
+    }
 }

@@ -129,7 +129,7 @@ private fun CourseRow(
     occurrence: CourseOccurrence,
     state: CourseTimeState,
 ) {
-    val palette = coursePalette(occurrence.course.name)
+    val palette = coursePalette(occurrence.course)
     val ended = state == CourseTimeState.ENDED
     val ongoing = state == CourseTimeState.ONGOING
     val background = when {

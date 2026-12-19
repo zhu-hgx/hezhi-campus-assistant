@@ -40,6 +40,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -156,6 +157,10 @@ fun HezhiApp(viewModel: MainViewModel) {
     if (!guideDone) {
         OnboardingScreen(viewModel)
         return
+    }
+    val updateInfo by viewModel.updateInfo.collectAsState()
+    LaunchedEffect(viewModel) {
+        viewModel.maybeAutoCheckForUpdates()
     }
     val pageCount = navItems.size
     val pagerState = rememberPagerState(
@@ -336,6 +341,12 @@ fun HezhiApp(viewModel: MainViewModel) {
                     }
                 }
             }
+        }
+        updateInfo?.let { update ->
+            UpdateAvailableDialog(
+                update = update,
+                onDismiss = viewModel::dismissUpdate,
+            )
         }
     }
     }

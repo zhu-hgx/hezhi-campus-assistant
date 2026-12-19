@@ -12,8 +12,8 @@ android {
         applicationId = "com.hezhi.assistant"
         minSdk = 26
         targetSdk = 35
-        versionCode = 39
-        versionName = "0.11.0"
+        versionCode = 41
+        versionName = "0.12.0"
     }
 
     buildTypes {

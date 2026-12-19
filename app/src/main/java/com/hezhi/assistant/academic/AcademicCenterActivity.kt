@@ -105,7 +105,7 @@ private fun AcademicCenterScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val localStore = remember { LocalStore(File(context.filesDir, "store")) }
     val semesterStart = remember {
-        localStore.loadSetting("semester_start")
+        localStore.loadTimetables().firstOrNull { it.isCurrent }?.semesterStart
             ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
     }
     val currentWeek = remember(semesterStart) {

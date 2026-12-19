@@ -193,7 +193,7 @@ private fun GuideSource(viewModel: MainViewModel) {
     Text("输入学号和密码", style = MaterialTheme.typography.headlineMedium, color = HezhiColors.Ink, fontWeight = FontWeight.SemiBold)
     Spacer(Modifier.height(8.dp))
     Text(
-        "输入学号和学校统一身份认证密码，直接读取当前学期课表，不需要在网页里登录。",
+        "输入学号和学校统一身份认证密码，直接读取当前学期课表，不需要在网页里登录。读取成功后会新建课表。",
         style = MaterialTheme.typography.bodyMedium,
         color = HezhiColors.Titanium,
     )

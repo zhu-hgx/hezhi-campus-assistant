@@ -92,6 +92,9 @@ import com.hezhi.assistant.academic.AcademicTerm
 import com.hezhi.assistant.academic.AcademicTermCard
 import com.hezhi.assistant.academic.AcademicWebActivity
 import com.hezhi.assistant.data.Course
+import com.hezhi.assistant.data.CourseSlot
+import com.hezhi.assistant.data.CourseSources
+import com.hezhi.assistant.data.Timetable
 import com.hezhi.assistant.timetable.CourseWeeks
 import com.hezhi.assistant.timetable.PeriodRule
 import com.hezhi.assistant.timetable.PeriodTime
@@ -131,42 +134,20 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.max
 
-private data class CourseFormState(
-    val id: String? = null,
-    val name: String = "",
-    val weekday: Int = 1,
-    val startPeriod: Int = 1,
-    val endPeriod: Int = 2,
-    val weeks: String = "1-16周",
-    val classroom: String = "",
-    val teacher: String = "",
-    val campus: String = "",
-    val source: String = "manual",
-) {
-    companion object {
-        fun from(course: Course) = CourseFormState(
-            id = course.id,
-            name = course.name,
-            weekday = course.weekday,
-            startPeriod = course.startPeriod,
-            endPeriod = course.endPeriod,
-            weeks = course.weeks,
-            classroom = course.classroom,
-            teacher = course.teacher,
-            campus = course.campus,
-            source = course.source,
-        )
-    }
-}
+private data class CourseDetailTarget(
+    val timetableId: String,
+    val courseId: String,
+    val origin: Offset,
+)
 
 private sealed interface TimetableOverlay {
     data object Menu : TimetableOverlay
     data object Periods : TimetableOverlay
     data class PeriodEdit(val period: Int) : TimetableOverlay
     data object Manage : TimetableOverlay
+    data class EditTimetable(val timetableId: String) : TimetableOverlay
     data object CourseEditor : TimetableOverlay
     data object CourseDelete : TimetableOverlay
-    data class ManageDelete(val ids: Set<String>) : TimetableOverlay
     data object DirectSync : TimetableOverlay
     data object Sync : TimetableOverlay
     data object Import : TimetableOverlay
@@ -208,10 +189,11 @@ fun TimetableScreen(
     onOverlayVisibilityChange: (Boolean) -> Unit = {},
 ) {
     val courses by viewModel.courses.collectAsState()
+    val timetables by viewModel.timetables.collectAsState()
     val importing by viewModel.importing.collectAsState()
     val importSheet by viewModel.importSheet.collectAsState()
     var courseEditor by remember { mutableStateOf<CourseFormState?>(null) }
-    var manageSelection by remember { mutableStateOf(setOf<String>()) }
+    var courseDetailTarget by remember { mutableStateOf<CourseDetailTarget?>(null) }
     val overlayStack = remember { mutableStateListOf<OverlayEntry>() }
     val closingOverlays = remember { mutableStateListOf<Int>() }
     var nextOverlayId by remember { mutableIntStateOf(1) }
@@ -228,6 +210,32 @@ fun TimetableScreen(
             if (entry.id !in closingOverlays) closingOverlays.add(entry.id)
         }
     }
+    fun openCourseDetail(course: Course, origin: Offset) {
+        val tableId = course.timetableId.ifBlank {
+            timetables.firstOrNull { it.isCurrent }?.id.orEmpty()
+        }
+        if (tableId.isBlank()) return
+        courseDetailTarget = CourseDetailTarget(tableId, course.id, origin)
+    }
+    fun openNewCourseForm(table: Timetable, slot: CourseSlot, origin: Offset) {
+        courseDetailTarget = null
+        courseEditor = CourseFormState.newFor(table, slot)
+        pushOverlay(TimetableOverlay.CourseEditor, origin)
+    }
+    fun openNewCourseForCurrent(origin: Offset) {
+        val id = viewModel.ensureCurrentTimetable()
+        val table = viewModel.timetables.value.firstOrNull { it.id == id } ?: return
+        openNewCourseForm(table, CourseSlot(1, 1, 2), origin)
+    }
+    fun openCourseEdit(course: Course, origin: Offset) {
+        val tableId = course.timetableId.ifBlank {
+            timetables.firstOrNull { it.isCurrent }?.id.orEmpty()
+        }
+        if (tableId.isBlank()) return
+        courseDetailTarget = null
+        courseEditor = CourseFormState.from(course, tableId)
+        pushOverlay(TimetableOverlay.CourseEditor, origin)
+    }
     fun removeOverlay(id: Int) {
         val entry = overlayStack.firstOrNull { it.id == id }
         overlayStack.removeAll { it.id == id }
@@ -235,7 +243,6 @@ fun TimetableScreen(
         when (entry?.page) {
             TimetableOverlay.Periods -> periodEditorState = null
             is TimetableOverlay.PeriodEdit -> periodEditorState?.error = null
-            TimetableOverlay.Manage -> manageSelection = emptySet()
             TimetableOverlay.CourseEditor -> courseEditor = null
             TimetableOverlay.Import -> {
                 viewModel.dismissImportSheet()
@@ -249,12 +256,12 @@ fun TimetableScreen(
         closingOverlays.clear()
         periodEditorState = null
         courseEditor = null
-        manageSelection = emptySet()
+        courseDetailTarget = null
         importOverlayOutcome = null
         viewModel.dismissImportSheet()
     }
-    LaunchedEffect(overlayStack.isNotEmpty()) {
-        onOverlayVisibilityChange(overlayStack.isNotEmpty())
+    LaunchedEffect(overlayStack.isNotEmpty(), courseDetailTarget != null) {
+        onOverlayVisibilityChange(overlayStack.isNotEmpty() || courseDetailTarget != null)
     }
     DisposableEffect(Unit) {
         onDispose { onOverlayVisibilityChange(false) }
@@ -297,9 +304,15 @@ fun TimetableScreen(
     val semesterStart = remember(semesterStartRaw) {
         semesterStartRaw?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
     }
+    val currentTimetable = timetables.firstOrNull { it.isCurrent }
     val today = LocalDate.now()
     val currentWeek = CourseWeeks.currentWeek(semesterStart, today)
-    val maxWeek = maxOf(20, CourseWeeks.maxWeek(courses.map { it.weeks }), currentWeek ?: 1, 1)
+    val maxWeek = maxOf(
+        currentTimetable?.totalWeeks ?: 20,
+        CourseWeeks.maxWeek(courses.map { it.weeks }),
+        currentWeek ?: 1,
+        1,
+    )
     var selectedDate by rememberSaveable { mutableStateOf(today.toString()) }
     val picked = runCatching { LocalDate.parse(selectedDate) }.getOrDefault(today)
     val selectedWeek = CourseWeeks.currentWeek(semesterStart, picked) ?: (currentWeek ?: 1)
@@ -327,8 +340,10 @@ fun TimetableScreen(
             viewModel.showMessage(json.optString("message").ifBlank { "教务同步失败" })
             return@rememberLauncherForActivityResult
         }
-        val applied = viewModel.applyAcademicSchedule(json)
-        if (applied) {
+        val created = viewModel.applyAcademicSchedule(json, CourseSources.WEB)
+        if (created != null && created.isCurrent) {
+            val createdStart = created.semesterStart
+                ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
             val termStart = json.optJSONObject("data")?.optString("termStart").orEmpty()
             val parsed = termStart.takeIf { it.isNotBlank() }
                 ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
@@ -347,8 +362,8 @@ fun TimetableScreen(
                         if (minWeek == null || first < minWeek) minWeek = first
                     }
                 }
-                if (minWeek != null && semesterStart != null) {
-                    selectedDate = CourseWeeks.weekStart(semesterStart, minWeek)?.toString() ?: selectedDate
+                if (minWeek != null && createdStart != null) {
+                    selectedDate = CourseWeeks.weekStart(createdStart, minWeek)?.toString() ?: selectedDate
                 }
             }
         }
@@ -397,10 +412,13 @@ fun TimetableScreen(
                 eyebrow = "合肥职业技术学院",
                 title = "课程表",
                 subtitle = when {
+                    currentTimetable == null ->
+                        "从右上角「+」导入或新建课表"
                     courses.isEmpty() && academicStatus.loggedIn ->
-                        "已登录教务系统 · 点击右上角「+」获取课表"
-                    courses.isEmpty() -> "通过学校教务同步或图片导入课程表"
-                    else -> "已保存 ${courses.size} 门课程 · 第 $week 周 · 点击课程可校正"
+                        "「${currentTimetable.name}」暂无课程 · 点击右上角「+」获取课表"
+                    courses.isEmpty() ->
+                        "「${currentTimetable.name}」暂无课程 · 点击右上角「+」导入或添加"
+                    else -> "「${currentTimetable.name}」· 已保存 ${courses.size} 门课程 · 第 $week 周"
                 },
                 actions = {
                     GlassIconButton(
@@ -432,7 +450,7 @@ fun TimetableScreen(
                 EmptyStateCard(
                     icon = Icons.Rounded.CalendarMonth,
                     title = "还没有课程",
-                    message = "登录教务系统一键同步，或选择一张课表图片 / 点右上角 + 手动添加。课表只保存在本机。",
+                    message = "从右上角 + 导入课表或手动添加。每次导入都会新建独立课表，不改动已有课表。",
                 )
             }
         } else {
@@ -476,8 +494,7 @@ fun TimetableScreen(
                         periods = visiblePeriodTimes,
                         rule = periodRule,
                         onCourseClick = { course, origin ->
-                            courseEditor = CourseFormState.from(course)
-                            pushOverlay(TimetableOverlay.CourseEditor, origin)
+                            openCourseDetail(course, origin)
                         },
                     )
                 } else {
@@ -491,15 +508,14 @@ fun TimetableScreen(
                         periods = visiblePeriodTimes,
                         rule = periodRule,
                         onCourseClick = { course, origin ->
-                            courseEditor = CourseFormState.from(course)
-                            pushOverlay(TimetableOverlay.CourseEditor, origin)
+                            openCourseDetail(course, origin)
                         },
                     )
                 }
             }
             item {
                 Text(
-                    text = "提示：教务同步会替换上次的教务课程，图片导入和手动添加的课程会保留。",
+                    text = "提示：学号密码、网页登录或图片导入都会新建独立课表；可在「课表管理」切换当前或编辑课程。",
                     style = MaterialTheme.typography.bodySmall,
                     color = HezhiColors.Titanium2,
                     modifier = Modifier.padding(horizontal = 4.dp),
@@ -520,7 +536,6 @@ fun TimetableScreen(
                 placement = when (page) {
                     is TimetableOverlay.PeriodEdit -> RevealPlacement.Dialog
                     TimetableOverlay.CourseDelete -> RevealPlacement.Dialog
-                    is TimetableOverlay.ManageDelete -> RevealPlacement.Dialog
                     else -> RevealPlacement.Full
                 },
                 isTop = entry.id == overlayStack.lastOrNull()?.id,
@@ -531,8 +546,7 @@ fun TimetableScreen(
                     TimetableOverlay.Menu -> CourseActionSheet(
                         onDismiss = { closeTopOverlay() },
                         onAdd = { origin ->
-                            courseEditor = CourseFormState()
-                            pushOverlay(TimetableOverlay.CourseEditor, origin)
+                            openNewCourseForCurrent(origin)
                         },
                         onDirectSync = { origin ->
                             viewModel.clearAcademicDirectSyncState()
@@ -586,66 +600,52 @@ fun TimetableScreen(
                         )
                     }
 
-                    TimetableOverlay.Manage -> ManageCoursesSheet(
-                        courses = sortedCourses,
-                        onDismiss = { closeTopOverlay() },
-                        selected = manageSelection,
-                        onSelectionChange = { manageSelection = it },
-                        onDeleteRequest = { ids, origin ->
-                            manageSelection = ids
-                            pushOverlay(TimetableOverlay.ManageDelete(ids), origin)
+                    TimetableOverlay.Manage -> TimetableManagePage(
+                        timetables = timetables,
+                        onBack = { closeTopOverlay() },
+                        onEdit = { table, origin ->
+                            pushOverlay(TimetableOverlay.EditTimetable(table.id), origin)
                         },
-                        onEdit = { course, origin ->
-                            courseEditor = CourseFormState.from(course)
-                            pushOverlay(TimetableOverlay.CourseEditor, origin)
-                        },
+                        onSetCurrent = { viewModel.setCurrentTimetable(it.id) },
+                        onRename = { table, name -> viewModel.renameTimetable(table.id, name) },
+                        onDelete = { viewModel.deleteTimetable(it.id) },
                     )
 
+                    is TimetableOverlay.EditTimetable -> {
+                        val table = timetables.firstOrNull { it.id == page.timetableId }
+                        if (table == null) {
+                            LaunchedEffect(page.timetableId) { closeTopOverlay() }
+                        } else {
+                            TimetableEditPage(
+                                timetable = table,
+                                periods = periodTimes,
+                                rule = periodRule,
+                                showWeekend = showWeekend,
+                                onBack = { closeTopOverlay() },
+                                onCourseClick = { course, origin -> openCourseDetail(course, origin) },
+                                onNewCourse = { slot, origin -> openNewCourseForm(table, slot, origin) },
+                            )
+                        }
+                    }
+
                     TimetableOverlay.CourseEditor -> courseEditor?.let { form ->
-                        CourseEditorSheet(
+                        CourseFormPage(
                             initial = form,
-                            onDismiss = { closeTopOverlay() },
-                            onSave = { newForm ->
-                                val ok = if (newForm.id == null) {
-                                    viewModel.addCourse(
-                                        name = newForm.name,
-                                        weekday = newForm.weekday,
-                                        startPeriod = newForm.startPeriod,
-                                        endPeriod = newForm.endPeriod,
-                                        weeks = newForm.weeks,
-                                        classroom = newForm.classroom,
-                                        teacher = newForm.teacher,
-                                        campus = newForm.campus,
-                                    )
-                                } else {
-                                    val original = courses.firstOrNull { it.id == newForm.id }
-                                    if (original == null) {
-                                        viewModel.showMessage("没有找到要修改的课程")
-                                        false
-                                    } else {
-                                        viewModel.updateCourse(
-                                            original.copy(
-                                                name = newForm.name.trim(),
-                                                weekday = newForm.weekday,
-                                                startPeriod = newForm.startPeriod,
-                                                endPeriod = newForm.endPeriod,
-                                                weeks = newForm.weeks.trim(),
-                                                classroom = newForm.classroom.trim(),
-                                                teacher = newForm.teacher.trim(),
-                                                campus = newForm.campus.trim(),
-                                            ),
-                                        )
-                                    }
-                                }
-                                if (ok) {
-                                    viewModel.showMessage(if (newForm.id == null) "课程已添加" else "课程已更新")
+                            periods = periodTimes,
+                            onCancel = { closeTopOverlay() },
+                            onDone = { newForm ->
+                                val error = viewModel.saveCourse(
+                                    timetableId = newForm.timetableId,
+                                    course = newForm.toCourse(),
+                                    isNew = newForm.id == null,
+                                )
+                                if (error == null) {
                                     closeTopOverlay()
                                 }
-                                ok
+                                error
                             },
-                            onDelete = { origin ->
-                                val id = courseEditor?.id
-                                if (id == null) closeTopOverlay() else pushOverlay(TimetableOverlay.CourseDelete, origin)
+                            onDelete = if (form.id == null) null else { origin ->
+                                pushOverlay(TimetableOverlay.CourseDelete, origin)
                             },
                         )
                     }
@@ -653,7 +653,7 @@ fun TimetableScreen(
                     TimetableOverlay.CourseDelete -> courseEditor?.let { form ->
                         ConfirmOverlayContent(
                             title = "删除这门课程？",
-                            message = "只会删除本机课表中的这条记录，不会影响学校系统。",
+                            message = "只会删除这张课表中的这条记录，不会影响学校系统，也不会删除其他课表。",
                             confirmText = "删除",
                             onDismiss = { closeTopOverlay() },
                             onConfirm = {
@@ -662,18 +662,6 @@ fun TimetableScreen(
                             },
                         )
                     }
-
-                    is TimetableOverlay.ManageDelete -> ConfirmOverlayContent(
-                        title = "确认删除",
-                        message = "将删除 ${page.ids.size} 门课程，且无法从本机撤销。学校系统不受影响。",
-                        confirmText = "删除",
-                        onDismiss = { closeTopOverlay() },
-                        onConfirm = {
-                            viewModel.deleteCourses(page.ids)
-                            manageSelection = emptySet()
-                            closeTopOverlay()
-                        },
-                    )
 
                     TimetableOverlay.Sync -> AcademicSyncSheet(
                         status = academicStatus,
@@ -702,25 +690,19 @@ fun TimetableScreen(
                     TimetableOverlay.Import -> importOverlayOutcome?.let { outcome ->
                         ImportResultSheet(
                             outcome = outcome,
-                            existingCount = courses.size,
                             onDismiss = {
                                 viewModel.dismissImportSheet()
                                 closeTopOverlay()
                             },
-                            onSaveReplace = {
-                                val ok = viewModel.confirmImport(true)
-                                if (ok) closeTopOverlay()
-                                ok
-                            },
-                            onSaveAppend = {
-                                val ok = viewModel.confirmImport(false)
+                            onSaveNew = {
+                                val ok = viewModel.confirmImport()
                                 if (ok) closeTopOverlay()
                                 ok
                             },
                             onManualAdd = { origin ->
                                 viewModel.dismissImportSheet()
-                                courseEditor = CourseFormState()
-                                pushOverlay(TimetableOverlay.CourseEditor, origin)
+                                closeTopOverlay()
+                                openNewCourseForCurrent(origin)
                             },
                         )
                     }
@@ -749,6 +731,28 @@ fun TimetableScreen(
         }
     }
 
+    val detailTarget = courseDetailTarget
+    if (detailTarget != null) {
+        val table = timetables.firstOrNull { it.id == detailTarget.timetableId }
+        val course = table?.courses?.firstOrNull { it.id == detailTarget.courseId }
+        if (table != null && course != null) {
+            CourseDetailSheet(
+                course = course,
+                periods = periodTimes,
+                onDismiss = { courseDetailTarget = null },
+                onEdit = { openCourseEdit(course, detailTarget.origin) },
+                onAdd = {
+                    openNewCourseForm(
+                        table = table,
+                        slot = course.slots.firstOrNull() ?: CourseSlot(1, 1, 2),
+                        origin = detailTarget.origin,
+                    )
+                },
+            )
+        } else {
+            LaunchedEffect(detailTarget) { courseDetailTarget = null }
+        }
+    }
 
     }
 }
@@ -801,13 +805,13 @@ private fun CourseActionSheet(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text("课程", style = MaterialTheme.typography.labelMedium, color = HezhiColors.Titanium)
-        ActionRow("添加课程", "名称、星期、节次、周次、教室、教师、校区", onAdd)
-        ActionRow("学号密码获取课表", "直接登录学校系统并读取当前学期课表", onDirectSync)
-        ActionRow("网页登录获取课表", "打开学校统一身份认证页面，读取课表（备用）", onSync)
+        ActionRow("添加课程", "在当前课表中手动添加课程", onAdd)
+        ActionRow("学号密码获取课表", "直接登录学校系统；每次成功读取都新建独立课表", onDirectSync)
+        ActionRow("网页登录获取课表", "打开学校统一身份认证页面；每次成功读取都新建独立课表（备用）", onSync)
         Column(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White),
         ) {
-            ActionRow("图片导入", "从相册选择课表图片，识别在本机完成", onImport)
+            ActionRow("图片导入", "从相册选择课表图片，识别后新建独立课表", onImport)
             val sampleOrigin = rememberOriginHandle()
             TextButton(
                 onClick = { onSample(sampleOrigin.center()) },
@@ -816,9 +820,9 @@ private fun CourseActionSheet(
                 Text("试用示例", color = HezhiPageTokens.PrimaryButton)
             }
         }
-        ActionRow("管理已添加课程", "查看、修改、勾选删除或一键清空", onManage)
+        ActionRow("课表管理", "管理多张课表、切换当前课表、编辑课程", onManage)
         Text("课表", style = MaterialTheme.typography.labelMedium, color = HezhiColors.Titanium)
-        ActionRow("修改开学日期", "用来计算当前是第几周", onSemester)
+        ActionRow("修改开学日期", "设置当前课表的开学日期，用来计算第几周", onSemester)
         ActionRow("上课时间", "设置每节上下课时间和课间", onPeriods)
         SwitchRow("课前上课提醒", "提前 $remindMinutes 分钟，范围 5–60", remind, onRemind)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -864,103 +868,6 @@ private fun ActionRow(title: String, subtitle: String, onClick: (Offset) -> Unit
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium, color = HezhiColors.Ink)
         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = HezhiColors.Titanium)
-    }
-}
-
-@Composable
-private fun ManageCoursesSheet(
-    courses: List<Course>,
-    onDismiss: () -> Unit,
-    selected: Set<String>,
-    onSelectionChange: (Set<String>) -> Unit,
-    onDeleteRequest: (Set<String>, Offset) -> Unit,
-    onEdit: (Course, Offset) -> Unit,
-) {
-    val listState = rememberLazyListState()
-    val weekdays = listOf("一", "二", "三", "四", "五", "六", "日")
-    RevealPageScaffold(
-        title = "管理导入课程",
-        onClose = onDismiss,
-        scrollable = false,
-    ) {
-        Text(
-            "已选 ${selected.size} / ${courses.size}。删除只影响本机课表。",
-            style = MaterialTheme.typography.bodySmall,
-            color = HezhiColors.Titanium,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
-        )
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            contentPadding = PaddingValues(bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(courses, key = { it.id }) { course ->
-                val editOrigin = rememberOriginHandle()
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White)
-                        .clickable {
-                            onSelectionChange(
-                                if (course.id in selected) selected - course.id else selected + course.id,
-                            )
-                        }
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(
-                        checked = course.id in selected,
-                        onCheckedChange = {
-                            onSelectionChange(if (it) selected + course.id else selected - course.id)
-                        },
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(course.name, style = MaterialTheme.typography.titleSmall, color = HezhiColors.Ink)
-                        Text(
-                            "周${weekdays.getOrElse(course.weekday - 1) { "?" }} · ${course.startPeriod}-${course.endPeriod}节 · ${course.weeks} · ${course.classroom.ifBlank { "未填教室" }} · ${course.teacher.ifBlank { "未填教师" }} · ${course.campus.ifBlank { "未填校区" }} · ${sourceLabel(course.source)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = HezhiColors.Titanium,
-                            maxLines = 2,
-                        )
-                    }
-                    TextButton(
-                        onClick = { onEdit(course, editOrigin.center()) },
-                        modifier = Modifier.trackOrigin(editOrigin),
-                    ) { Text("修改") }
-                }
-            }
-        }
-        // 固定在底部的操作栏，列表在它上方滚动，不透出下层页面。
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFFF7F8FA))
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            val clearOrigin = rememberOriginHandle()
-            val deleteOrigin = rememberOriginHandle()
-            HezhiSecondaryButton(
-                text = "一键清空",
-                onClick = {
-                    val all = courses.map { it.id }.toSet()
-                    onDeleteRequest(all, clearOrigin.center())
-                },
-                enabled = courses.isNotEmpty(),
-                modifier = Modifier.weight(1f).trackOrigin(clearOrigin),
-            )
-            HezhiPrimaryButton(
-                text = "删除所选",
-                onClick = { onDeleteRequest(selected, deleteOrigin.center()) },
-                enabled = selected.isNotEmpty(),
-                modifier = Modifier.weight(1f).trackOrigin(deleteOrigin),
-            )
-        }
     }
 }
 
@@ -1281,13 +1188,6 @@ private fun SemesterStartOverlay(
     }
 }
 
-private fun sourceLabel(source: String) = when (source) {
-    "zf" -> "教务同步"
-    "manual" -> "手动添加"
-    "ocr" -> "图片导入"
-    else -> "图片导入"
-}
-
 @Composable
 private fun AcademicSyncCard(
     status: AcademicStatus,
@@ -1420,7 +1320,7 @@ private fun TodayCard(
             )
         } else {
             todayCourses.take(3).forEach { course ->
-                val palette = coursePalette(course.name)
+                val palette = coursePalette(course)
                 Row(
                     modifier = Modifier.padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1484,7 +1384,7 @@ private fun AcademicDirectSyncSheet(
         onClose = onDismiss,
     ) {
         Text(
-            text = "直接登录学校统一身份认证并读取当前学期课表，不需要打开网页。",
+            text = "直接登录学校统一身份认证并读取当前学期课表，不需要打开网页。每次读取成功都会新建独立课表，不会合并或覆盖已有课表。",
             style = MaterialTheme.typography.bodyMedium,
             color = HezhiColors.Titanium,
         )
@@ -1584,9 +1484,9 @@ private fun AcademicSyncSheet(
     ) {
         Text(
             text = if (status.webLoggedIn) {
-                "将复用网页登录建立的教务会话；如果会话过期，会自动打开学校统一认证页面。"
+                "将复用网页登录建立的教务会话；如果会话过期，会自动打开学校统一认证页面。读取成功后会新建独立课表，不改动已有课表。"
             } else {
-                "通过学校官方统一身份认证页面登录后读取课表，作为学号密码直连失败时的备用方式。"
+                "通过学校官方统一身份认证页面登录后读取课表，作为学号密码直连失败时的备用方式。读取成功后会新建独立课表，不改动已有课表。"
             },
             style = MaterialTheme.typography.bodyMedium,
             color = HezhiColors.Titanium,
@@ -1953,7 +1853,7 @@ private fun CourseGridBlock(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val palette = coursePalette(course.name)
+    val palette = coursePalette(course)
     val shape = RoundedCornerShape(11.dp)
     Row(
         modifier = modifier
@@ -2014,7 +1914,7 @@ private fun CourseRowCard(
     course: Course,
     onClick: () -> Unit,
 ) {
-    val palette = coursePalette(course.name)
+    val palette = coursePalette(course)
     GlassSurface(
         modifier = Modifier
             .fillMaxWidth()
@@ -2076,10 +1976,8 @@ private fun CourseRowCard(
 @Composable
 private fun ImportResultSheet(
     outcome: TimetableImportOutcome,
-    existingCount: Int,
     onDismiss: () -> Unit,
-    onSaveReplace: () -> Boolean,
-    onSaveAppend: () -> Boolean,
+    onSaveNew: () -> Boolean,
     onManualAdd: (Offset) -> Unit,
 ) {
     var showRaw by remember(outcome) { mutableStateOf(false) }
@@ -2107,7 +2005,7 @@ private fun ImportResultSheet(
             }
             if (parsed.isNotEmpty()) {
                 Text(
-                    text = "以下字段由 OCR 与版面解析自动抽取，保存后可在课程列表中继续校正。",
+                    text = "以下字段由 OCR 与版面解析自动抽取，保存后可在课表中继续编辑。保存会新建一张独立课表，不会合并、替换或覆盖已有课表。",
                     style = MaterialTheme.typography.bodySmall,
                     color = HezhiColors.Titanium,
                 )
@@ -2128,26 +2026,17 @@ private fun ImportResultSheet(
                     )
                 }
                 Spacer(Modifier.height(6.dp))
-                if (existingCount > 0) {
-                    Text(
-                        text = "当前已有 $existingCount 门课程。替换会覆盖它们；追加会保留并合并。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = HezhiColors.Titanium2,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    HezhiPrimaryButton(
-                        text = "保存并替换",
-                        onClick = { onSaveReplace() },
-                        modifier = Modifier.weight(1f),
-                    )
-                    HezhiSecondaryButton(
-                        text = "追加",
-                        onClick = { onSaveAppend() },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                Text(
+                    text = "没有当前课表时会自动设为当前；已有当前课表时不会切换。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = HezhiColors.Titanium2,
+                )
+                Spacer(Modifier.height(10.dp))
+                HezhiPrimaryButton(
+                    text = "保存为新课程表",
+                    onClick = { onSaveNew() },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             } else {
                 CalloutBox(
                     text = "没能从这张图片中完整解析出课程。可以查看 OCR 原文，然后手动录入。",
@@ -2223,135 +2112,6 @@ private fun RawTextCard(text: String) {
             )
         }
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CourseEditorSheet(
-    initial: CourseFormState,
-    onDismiss: () -> Unit,
-    onSave: (CourseFormState) -> Boolean,
-    onDelete: (Offset) -> Unit,
-) {
-    var form by remember(initial) { mutableStateOf(initial) }
-    RevealPageScaffold(
-        title = if (form.id == null) "添加课程" else "校正课程",
-        onClose = onDismiss,
-    ) {
-            HezhiTextField(
-                value = form.name,
-                onValueChange = { form = form.copy(name = it) },
-                label = "课程名称",
-                placeholder = "例如：计算机网络基础",
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            )
-            Spacer(Modifier.height(10.dp))
-            Text("星期", style = MaterialTheme.typography.labelMedium, color = HezhiColors.Titanium)
-            Spacer(Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-            ) {
-                (1..7).forEach { day ->
-                    TagChip(
-                        text = weekdayShort(day),
-                        selected = form.weekday == day,
-                        onClick = { form = form.copy(weekday = day) },
-                    )
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            Text("开始节次", style = MaterialTheme.typography.labelMedium, color = HezhiColors.Titanium)
-            Spacer(Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-            ) {
-                (1..12).forEach { period ->
-                    TagChip(
-                        text = "$period",
-                        selected = form.startPeriod == period,
-                        onClick = {
-                            form = form.copy(
-                                startPeriod = period,
-                                endPeriod = maxOf(period, form.endPeriod),
-                            )
-                        },
-                    )
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            Text("结束节次", style = MaterialTheme.typography.labelMedium, color = HezhiColors.Titanium)
-            Spacer(Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-            ) {
-                (1..12).forEach { period ->
-                    TagChip(
-                        text = "$period",
-                        selected = form.endPeriod == period,
-                        onClick = {
-                            form = form.copy(
-                                endPeriod = period,
-                                startPeriod = minOf(period, form.startPeriod),
-                            )
-                        },
-                    )
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            HezhiTextField(
-                value = form.weeks,
-                onValueChange = { form = form.copy(weeks = it) },
-                label = "周次",
-                placeholder = "例如：1-16周、1-16周(单)",
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            )
-            Spacer(Modifier.height(10.dp))
-            HezhiTextField(
-                value = form.classroom,
-                onValueChange = { form = form.copy(classroom = it) },
-                label = "教室",
-                placeholder = "例如：教A101、实训楼302",
-            )
-            Spacer(Modifier.height(10.dp))
-            HezhiTextField(
-                value = form.teacher,
-                onValueChange = { form = form.copy(teacher = it) },
-                label = "教师",
-                placeholder = "选填，例如：王老师",
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            )
-            Spacer(Modifier.height(10.dp))
-            HezhiTextField(
-                value = form.campus,
-                onValueChange = { form = form.copy(campus = it) },
-                label = "校区",
-                placeholder = "选填，例如：汇心湖校区",
-            )
-            Spacer(Modifier.height(18.dp))
-            HezhiPrimaryButton(
-                text = if (form.id == null) "保存课程" else "保存修改",
-                onClick = {
-                    // 空名称/非法节次由 ViewModel 统一校验并给出提示。
-                    onSave(form)
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (form.id != null) {
-                Spacer(Modifier.height(4.dp))
-                val deleteOrigin = rememberOriginHandle()
-                TextButton(
-                    onClick = { onDelete(deleteOrigin.center()) },
-                    modifier = Modifier
-                        .trackOrigin(deleteOrigin)
-                        .align(Alignment.CenterHorizontally),
-                ) {
-                    Text("删除这门课程", color = HezhiColors.Ember, style = MaterialTheme.typography.labelLarge)
-                }
-            }
-        }
 }
 
 private fun weekdayShort(day: Int): String = when (day) {

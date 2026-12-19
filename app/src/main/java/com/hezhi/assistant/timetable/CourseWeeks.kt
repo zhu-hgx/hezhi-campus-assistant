@@ -21,7 +21,7 @@ object CourseWeeks {
 
     /** 未填写/无法识别时返回 null；调用方应将该课程视为“每周都显示”。 */
     fun parse(label: String): Set<Int>? {
-        val text = label.trim()
+        val text = normalizeDelimitedWeeks(label).trim()
         if (text.isEmpty()) return null
         val withSuffix = WEEK_TOKEN.findAll(text).toList()
         if (withSuffix.isNotEmpty()) {
@@ -71,6 +71,30 @@ object CourseWeeks {
             return@forEach
         }
         return weeks.takeIf { it.isNotEmpty() }
+    }
+
+    /**
+     * 兼容“第1、6-19周”这类只在末尾写“周”的写法：把“、,，;；/／”分开的
+     * 每一段补成独立段，避免现有逐段解析漏掉前面没有“周”的周次。
+     */
+    private fun normalizeDelimitedWeeks(label: String): String {
+        if (label.none { it == '、' || it == ',' || it == '，' || it == ';' || it == '；' || it == '/' || it == '／' }) {
+            return label
+        }
+        val parts = label
+            .replace('，', ',')
+            .replace('；', ';')
+            .split(Regex("""[,;、/／]+"""))
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+        if (parts.size <= 1) return label
+        return parts.joinToString(",") { part ->
+            if (part.contains('周') || part.contains('(') || part.contains('单') || part.contains('双')) {
+                part
+            } else {
+                "${part}周"
+            }
+        }
     }
 
     /** 无法解析的周次按“每周都有课”处理，避免误把课程隐藏。 */

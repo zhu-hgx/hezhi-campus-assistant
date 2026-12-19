@@ -15,8 +15,11 @@ import com.hezhi.assistant.academic.AcademicStatus
 import com.hezhi.assistant.academic.AcademicTerm
 import com.hezhi.assistant.academic.ScheduleReport
 import com.hezhi.assistant.data.Course
+import com.hezhi.assistant.data.CourseSources
 import com.hezhi.assistant.data.LearningProfile
 import com.hezhi.assistant.data.LocalStore
+import com.hezhi.assistant.data.Timetable
+import com.hezhi.assistant.data.TimetableRules
 import com.hezhi.assistant.data.TodoTask
 import com.hezhi.assistant.data.newId
 import com.hezhi.assistant.diagnostics.AppDiagnostics
@@ -30,6 +33,8 @@ import com.hezhi.assistant.selftest.SelfTestReport
 import com.hezhi.assistant.selftest.SelfTestRunner
 import com.hezhi.assistant.timetable.TimetableImportOutcome
 import com.hezhi.assistant.timetable.TimetableImporter
+import com.hezhi.assistant.update.AppUpdateInfo
+import com.hezhi.assistant.update.UpdateChecker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -74,6 +79,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         const val KEY_GUIDE_DONE = "onboarding_done"
         const val KEY_GUIDE_STEP = "onboarding_step"
         const val KEY_LEGAL_ACCEPTED = "legal_accepted_version"
+        const val KEY_UPDATE_LAST_CHECK = "update_last_check_at"
+        const val UPDATE_CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L
     }
 
     private val context = app.applicationContext
@@ -82,7 +89,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val academicDirectStore = AcademicDirectStore(app)
     private val academicDirectClient = AcademicDirectClient(academicDirectStore)
 
-    private val _courses = MutableStateFlow(store.loadCourses())
+    private val initialTimetables = store.loadTimetables()
+
+    private val _timetables = MutableStateFlow(initialTimetables)
+    val timetables: StateFlow<List<Timetable>> = _timetables.asStateFlow()
+
+    private val initialCurrent = initialTimetables.firstOrNull { it.isCurrent }
+    private val _courses = MutableStateFlow(initialCurrent?.courses.orEmpty())
     val courses: StateFlow<List<Course>> = _courses.asStateFlow()
 
     private val _importing = MutableStateFlow(false)
@@ -91,7 +104,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _importSheet = MutableStateFlow<TimetableImportOutcome?>(null)
     val importSheet: StateFlow<TimetableImportOutcome?> = _importSheet.asStateFlow()
 
-    private val _semesterStart = MutableStateFlow(store.loadSetting(KEY_SEMESTER_START))
+    private val _semesterStart = MutableStateFlow(
+        if (initialCurrent != null) {
+            initialCurrent.semesterStart
+        } else {
+            store.loadSetting(KEY_SEMESTER_START)
+        },
+    )
     val semesterStart: StateFlow<String?> = _semesterStart.asStateFlow()
 
     private val _showWeekend = MutableStateFlow(store.loadSetting(KEY_SHOW_WEEKEND) == "1")
@@ -179,6 +198,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val message: StateFlow<String?> = _message.asStateFlow()
     private var messageJob: Job? = null
 
+    private val _updateInfo = MutableStateFlow<AppUpdateInfo?>(null)
+    val updateInfo: StateFlow<AppUpdateInfo?> = _updateInfo.asStateFlow()
+    private val _updateChecking = MutableStateFlow(false)
+    val updateChecking: StateFlow<Boolean> = _updateChecking.asStateFlow()
+    private val _updateCheckMessage = MutableStateFlow<String?>(null)
+    val updateCheckMessage: StateFlow<String?> = _updateCheckMessage.asStateFlow()
+    private val _updateCheckError = MutableStateFlow(false)
+    val updateCheckError: StateFlow<Boolean> = _updateCheckError.asStateFlow()
+
     private val _selfTestBusy = MutableStateFlow(false)
     val selfTestBusy: StateFlow<Boolean> = _selfTestBusy.asStateFlow()
 
@@ -208,6 +236,59 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _message.value = text
             delay(2400)
             if (_message.value == text) _message.value = null
+        }
+    }
+
+    fun dismissUpdate() {
+        _updateInfo.value = null
+    }
+
+    /**
+     * Daily, non-blocking update check. It only runs after the user reaches the main UI.
+     * Failures are deliberately silent; the About page has an explicit retry button.
+     */
+    fun maybeAutoCheckForUpdates() {
+        if (_updateChecking.value) return
+        val now = System.currentTimeMillis()
+        val last = store.loadSetting(KEY_UPDATE_LAST_CHECK)?.toLongOrNull() ?: 0L
+        if (last > 0L && now - last < UPDATE_CHECK_INTERVAL_MS) return
+        checkForUpdates(manual = false)
+    }
+
+    fun checkForUpdates(manual: Boolean) {
+        if (_updateChecking.value) return
+        val now = System.currentTimeMillis()
+        if (!manual) {
+            val last = store.loadSetting(KEY_UPDATE_LAST_CHECK)?.toLongOrNull() ?: 0L
+            if (last > 0L && now - last < UPDATE_CHECK_INTERVAL_MS) return
+        }
+        _updateChecking.value = true
+        _updateCheckMessage.value = null
+        _updateCheckError.value = false
+        store.saveSetting(KEY_UPDATE_LAST_CHECK, now.toString())
+        viewModelScope.launch {
+            try {
+                val remote = UpdateChecker.fetchLatest()
+                val localCode = UpdateChecker.localVersionCode(context)
+                if (UpdateChecker.isNewer(remote.versionCode, localCode)) {
+                    _updateInfo.value = remote
+                    if (manual) {
+                        _updateCheckMessage.value = "发现新版本 v${remote.versionName}，可前往下载页更新。"
+                    }
+                } else {
+                    if (manual) {
+                        _updateCheckMessage.value = "当前已是最新版本（v${SampleData.VERSION}）。"
+                        _updateCheckError.value = false
+                    }
+                }
+            } catch (e: Exception) {
+                if (manual) {
+                    _updateCheckMessage.value = "检查更新失败：${e.message ?: "网络不可用"}"
+                    _updateCheckError.value = true
+                }
+            } finally {
+                _updateChecking.value = false
+            }
         }
     }
 
@@ -267,7 +348,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _importSheet.value = null
     }
 
-    fun confirmImport(replaceExisting: Boolean): Boolean {
+    fun confirmImport(): Boolean {
         val outcome = _importSheet.value ?: return false
         val parsed = outcome.parse.courses
         if (parsed.isEmpty()) {
@@ -276,30 +357,105 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         val now = System.currentTimeMillis()
         val imported = parsed.map { course ->
+            val start = course.startPeriod.coerceIn(1, 14).let { if (it == 0) 1 else it }
             Course(
                 id = newId("course"),
                 name = course.name,
                 weekday = course.weekday.coerceIn(1, 7),
-                startPeriod = course.startPeriod.coerceIn(1, 14).let { if (it == 0) 1 else it },
-                endPeriod = course.endPeriod.coerceIn(1, 14),
+                startPeriod = start,
+                endPeriod = course.endPeriod.coerceIn(start, 14),
                 weeks = course.weeks,
                 classroom = course.classroom,
-                source = "ocr",
+                source = CourseSources.OCR,
                 createdAt = now,
-            ).let { if (it.endPeriod < it.startPeriod) it.copy(endPeriod = it.startPeriod) else it }
+            )
         }
-        val next = if (replaceExisting) imported else _courses.value + imported
-        store.saveCourses(next)
-        _courses.value = next
+        val hadCurrent = _timetables.value.any { it.isCurrent }
+        val table = createImportedTimetable(CourseSources.OCR, imported, null, now)
         _importSheet.value = null
-        com.hezhi.assistant.widget.WidgetUpdater.requestUpdateAll(context)
         showMessage(
-            if (replaceExisting) "已保存 ${imported.size} 门课程（替换）"
-            else "已追加 ${imported.size} 门课程"
+            if (hadCurrent) "已新建课表「${table.name}」，当前课表未切换"
+            else "已新建当前课表「${table.name}」"
         )
         return true
     }
 
+    @Deprecated("导入现在总是新建独立课表，参数不再生效")
+    fun confirmImport(replaceExisting: Boolean): Boolean = confirmImport()
+
+    /** 没有当前课表时创建一个默认课表；用于“添加课程”入口的兜底。 */
+    fun ensureCurrentTimetable(): String {
+        _timetables.value.firstOrNull { it.isCurrent }?.let { return it.id }
+        val now = System.currentTimeMillis()
+        val table = Timetable(
+            id = newId("timetable"),
+            name = nextTimetableName(_timetables.value),
+            semesterStart = inheritedSemesterStart(),
+            totalWeeks = TimetableRules.DEFAULT_TOTAL_WEEKS,
+            isCurrent = true,
+            source = CourseSources.MANUAL,
+            createdAt = now,
+            updatedAt = now,
+        )
+        commitTimetables(_timetables.value + table)
+        return table.id
+    }
+
+    /**
+     * 保存课程。返回具体校验错误文案；null 表示成功。
+     * 新建课程固定为“手动添加”来源，编辑时保留原来源。
+     */
+    fun saveCourse(timetableId: String, course: Course, isNew: Boolean): String? {
+        val table = _timetables.value.firstOrNull { it.id == timetableId }
+            ?: return "课表不存在"
+        if (course.slots.isEmpty()) return "至少需要填写一个上课时间段"
+        val primary = course.slots.first()
+        val normalized = course.copy(
+            timetableId = table.id,
+            name = course.name.trim(),
+            weekday = primary.weekday,
+            startPeriod = primary.startPeriod,
+            endPeriod = primary.endPeriod,
+            additionalSlots = course.slots.drop(1),
+            weeks = course.weeks.trim(),
+            classroom = course.classroom.trim(),
+            teacher = course.teacher.trim(),
+            campus = course.campus.trim(),
+        )
+        val finalCourse = if (isNew) {
+            normalized.copy(
+                id = if (normalized.id.isBlank()) newId("course") else normalized.id,
+                source = CourseSources.MANUAL,
+                createdAt = System.currentTimeMillis(),
+            )
+        } else {
+            val original = table.courses.firstOrNull { it.id == normalized.id }
+                ?: return "没有找到要修改的课程"
+            normalized.copy(
+                source = original.source,
+                createdAt = original.createdAt,
+            )
+        }
+        TimetableRules.validateCourse(
+            finalCourse,
+            table.courses.filterNot { it.id == finalCourse.id },
+        )?.let { return it }
+        val now = System.currentTimeMillis()
+        val nextCourses = if (isNew) {
+            table.courses + finalCourse
+        } else {
+            table.courses.map { if (it.id == finalCourse.id) finalCourse else it }
+        }
+        commitTimetables(
+            _timetables.value.map {
+                if (it.id == table.id) it.copy(courses = nextCourses, updatedAt = now) else it
+            }
+        )
+        showMessage(if (isNew) "课程已添加" else "课程已更新")
+        return null
+    }
+
+    /** 保留旧调用入口；新表单使用 saveCourse。 */
     fun addCourse(
         name: String,
         weekday: Int,
@@ -311,61 +467,187 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         teacher: String = "",
         campus: String = "",
     ): Boolean {
-        if (name.isBlank()) {
-            showMessage("请填写课程名称")
-            return false
-        }
-        if (weekday !in 1..7 || startPeriod !in 1..14 || endPeriod !in 1..14 || endPeriod < startPeriod) {
-            showMessage("星期或节次范围不正确")
-            return false
-        }
+        val tableId = ensureCurrentTimetable()
         val course = Course(
             id = newId("course"),
-            name = name.trim(),
+            name = name,
             weekday = weekday,
             startPeriod = startPeriod,
             endPeriod = endPeriod,
-            weeks = weeks.trim(),
-            classroom = classroom.trim(),
+            weeks = weeks,
+            classroom = classroom,
             source = source,
-            teacher = teacher.trim(),
-            campus = campus.trim(),
+            teacher = teacher,
+            campus = campus,
         )
-        val next = _courses.value + course
-        store.saveCourses(next)
-        _courses.value = next
-        com.hezhi.assistant.widget.WidgetUpdater.requestUpdateAll(context)
-        return true
+        val error = saveCourse(tableId, course, isNew = true)
+        if (error != null) showMessage(error)
+        return error == null
     }
 
+    /** 保留旧调用入口；新表单使用 saveCourse。 */
     fun updateCourse(course: Course): Boolean {
-        if (course.name.isBlank()) {
-            showMessage("请填写课程名称")
-            return false
-        }
-        val next = _courses.value.map { if (it.id == course.id) course else it }
-        store.saveCourses(next)
-        _courses.value = next
-        com.hezhi.assistant.widget.WidgetUpdater.requestUpdateAll(context)
-        return true
+        val table = _timetables.value.firstOrNull { t -> t.courses.any { it.id == course.id } }
+            ?: return false
+        val error = saveCourse(table.id, course, isNew = false)
+        if (error != null) showMessage(error)
+        return error == null
     }
 
     fun deleteCourse(id: String) {
-        val next = _courses.value.filterNot { it.id == id }
-        store.saveCourses(next)
-        _courses.value = next
-        com.hezhi.assistant.widget.WidgetUpdater.requestUpdateAll(context)
+        val tables = _timetables.value
+        val owner = tables.firstOrNull { table -> table.courses.any { it.id == id } } ?: return
+        val now = System.currentTimeMillis()
+        val next = tables.map {
+            if (it.id == owner.id) {
+                it.copy(courses = it.courses.filterNot { course -> course.id == id }, updatedAt = now)
+            } else {
+                it
+            }
+        }
+        commitTimetables(next)
         showMessage("已删除课程")
     }
 
-    /** 批量删除。教务同步、图片导入、手动添加都按 id 删除，登录态不动。 */
+    /** 兼容旧批量入口；新的课程管理不再提供勾选式批量删除。 */
     fun deleteCourses(ids: Set<String>) {
         if (ids.isEmpty()) return
-        val next = _courses.value.filterNot { it.id in ids }
-        store.saveCourses(next)
-        _courses.value = next
+        var removed = 0
+        val now = System.currentTimeMillis()
+        val next = _timetables.value.map { table ->
+            val remain = table.courses.filterNot { it.id in ids }
+            removed += table.courses.size - remain.size
+            if (remain.size == table.courses.size) table
+            else table.copy(courses = remain, updatedAt = now)
+        }
+        if (removed > 0) {
+            commitTimetables(next)
+            showMessage("已删除 $removed 门课程")
+        }
+    }
+
+    fun setCurrentTimetable(id: String) {
+        val tables = _timetables.value
+        if (tables.none { it.id == id }) return
+        if (tables.firstOrNull { it.isCurrent }?.id == id) return
+        commitTimetables(
+            tables.map { table ->
+                if (table.id == id) table.copy(isCurrent = true, updatedAt = System.currentTimeMillis())
+                else if (table.isCurrent) table.copy(isCurrent = false)
+                else table
+            }
+        )
+        showMessage("已切换当前课表")
+    }
+
+    fun renameTimetable(id: String, name: String): String? {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return "请填写课表名称"
+        val tables = _timetables.value
+        val target = tables.firstOrNull { it.id == id } ?: return "课表不存在"
+        if (target.name == trimmed) return null
+        commitTimetables(
+            tables.map {
+                if (it.id == id) it.copy(name = trimmed, updatedAt = System.currentTimeMillis()) else it
+            }
+        )
+        return null
+    }
+
+    fun deleteTimetable(id: String) {
+        val tables = _timetables.value
+        val target = tables.firstOrNull { it.id == id } ?: return
+        val remaining = tables.filterNot { it.id == id }
+        val next = if (target.isCurrent && remaining.none { it.isCurrent }) {
+            val replacement = remaining.maxByOrNull { it.createdAt }
+            remaining.map { it.copy(isCurrent = it.id == replacement?.id) }
+        } else {
+            remaining
+        }
+        commitTimetables(next)
+        showMessage("已删除课表「${target.name}」")
+    }
+
+    private fun currentTimetableOrNull(): Timetable? =
+        _timetables.value.firstOrNull { it.isCurrent }
+
+    private fun nextTimetableName(tables: List<Timetable>): String {
+        val names = tables.map { it.name }.toSet()
+        if ("课程表" !in names) return "课程表"
+        var suffix = 2
+        while ("课程表 $suffix" in names) suffix += 1
+        return "课程表 $suffix"
+    }
+
+    private fun inheritedSemesterStart(): String? {
+        val current = currentTimetableOrNull()
+        if (current != null) return current.semesterStart?.takeIf { it.isNotBlank() }
+        return _semesterStart.value?.takeIf { it.isNotBlank() }
+            ?: store.loadSetting(KEY_SEMESTER_START)?.takeIf { it.isNotBlank() }
+    }
+
+    private fun validDateOrNull(raw: String?): String? =
+        raw?.trim()?.takeIf { it.isNotBlank() }?.let {
+            runCatching { LocalDate.parse(it).toString() }.getOrNull()
+        }
+
+    private fun createImportedTimetable(
+        source: String,
+        courses: List<Course>,
+        semesterStartHint: String?,
+        createdAt: Long,
+    ): Timetable {
+        val existing = _timetables.value
+        val id = newId("timetable")
+        val imported = courses.map { it.copy(timetableId = id) }
+        val table = Timetable(
+            id = id,
+            name = nextTimetableName(existing),
+            semesterStart = validDateOrNull(semesterStartHint) ?: inheritedSemesterStart(),
+            totalWeeks = TimetableRules.totalWeeks(imported),
+            isCurrent = existing.none { it.isCurrent },
+            source = source,
+            createdAt = createdAt,
+            updatedAt = createdAt,
+            courses = imported,
+        )
+        commitTimetables(existing + table)
+        return _timetables.value.first { it.id == id }
+    }
+
+    private fun normalizeTimetables(tables: List<Timetable>): List<Timetable> {
+        if (tables.isEmpty()) return emptyList()
+        var currentFound = false
+        val normalized = tables.map { table ->
+            val id = table.id.ifBlank { newId("timetable") }
+            val courses = table.courses.map { it.copy(timetableId = id) }
+            val current = if (!currentFound && table.isCurrent) {
+                currentFound = true
+                true
+            } else {
+                false
+            }
+            table.copy(
+                id = id,
+                courses = courses,
+                totalWeeks = TimetableRules.totalWeeks(courses),
+                isCurrent = current,
+            )
+        }
+        return if (currentFound) normalized else normalized.mapIndexed { index, table ->
+            if (index == 0) table.copy(isCurrent = true) else table
+        }
+    }
+
+    private fun commitTimetables(next: List<Timetable>) {
+        val normalized = normalizeTimetables(next)
+        store.saveTimetables(normalized)
+        _timetables.value = normalized
+        val current = normalized.firstOrNull { it.isCurrent }
+        _courses.value = current?.courses.orEmpty()
+        _semesterStart.value = current?.semesterStart
+        store.saveSetting(KEY_SEMESTER_START, current?.semesterStart)
         com.hezhi.assistant.widget.WidgetUpdater.requestUpdateAll(context)
-        showMessage("已删除 ${ids.size} 门课程")
         com.hezhi.assistant.notify.ClassReminders.rescheduleSoon(context)
     }
 
@@ -457,9 +739,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             showMessage("开学日期格式不正确")
             return
         }
-        store.saveSetting(KEY_SEMESTER_START, iso)
-        _semesterStart.value = iso
-        com.hezhi.assistant.widget.WidgetUpdater.requestUpdateAll(context)
+        val current = currentTimetableOrNull()
+        if (current == null) {
+            // 还没有课表时先作为下次建表的默认日期；不会因此创建一个空课表。
+            store.saveSetting(KEY_SEMESTER_START, iso)
+            _semesterStart.value = iso
+            com.hezhi.assistant.widget.WidgetUpdater.requestUpdateAll(context)
+            showMessage(if (iso == null) "已清除开学日期" else "开学日期已设为 $iso")
+            return
+        }
+        val now = System.currentTimeMillis()
+        commitTimetables(
+            _timetables.value.map {
+                if (it.id == current.id) it.copy(semesterStart = iso, updatedAt = now) else it
+            }
+        )
         showMessage(if (iso == null) "已清除开学日期" else "开学日期已设为 $iso")
     }
 
@@ -524,11 +818,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             put("ok", true)
                             put("data", result.report.toJson())
                         }
-                        val applied = applyAcademicSchedule(payload)
-                        if (applied) {
+                        val created = applyAcademicSchedule(payload, CourseSources.ACADEMIC)
+                        if (created != null) {
                             _academicDirectSync.value = AcademicDirectSyncState(
                                 success = true,
-                                message = "已读取 ${result.report.courses.size} 门课程",
+                                message = buildString {
+                                    append("已读取 ${result.report.courses.size} 门课程，")
+                                    append("新建课表「${created.name}」")
+                                    append(if (created.isCurrent) "，已设为当前" else "，当前课表未切换")
+                                },
                             )
                         } else {
                             _academicDirectSync.value = AcademicDirectSyncState(
@@ -557,59 +855,53 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * 应用一次教务课表同步结果。只替换 source = zf 的课程，图片导入/手动添加的课程保留。
-     * 返回是否真正写入了课程。
+     * 应用一次教务课表同步结果，每次都新建独立课表，绝不修改已有课表。
+     * 返回是否创建了课表（兼容旧调用）。
      */
-    fun applyAcademicSchedule(result: JSONObject): Boolean {
+    fun applyAcademicSchedule(result: JSONObject): Boolean =
+        applyAcademicSchedule(result, CourseSources.ACADEMIC) != null
+
+    /**
+     * 应用一次教务课表同步结果，每次都新建独立课表。
+     * 返回新建的课表；失败返回 null。
+     */
+    fun applyAcademicSchedule(result: JSONObject, source: String): Timetable? {
         val data = result.optJSONObject("data") ?: run {
             showMessage("教务返回数据缺失")
-            return false
+            return null
         }
         val report = ScheduleReport.fromJson(data)
         if (report.courses.isEmpty()) {
             showMessage("该学期没有可同步的课程，本地课表未改动")
-            return false
+            return null
         }
         val synced = report.courses.map { item ->
+            val start = item.startPeriod.coerceIn(1, 14)
             Course(
                 id = newId("course"),
                 name = item.name.trim(),
                 weekday = item.weekday.coerceIn(1, 7),
-                startPeriod = item.startPeriod.coerceIn(1, 14),
-                endPeriod = item.endPeriod.coerceIn(item.startPeriod.coerceIn(1, 14), 14),
+                startPeriod = start,
+                endPeriod = item.endPeriod.coerceIn(start, 14),
                 weeks = AcademicParsers.weeksLabel(item.weeks).ifBlank { item.weeksRaw },
                 classroom = item.classroom.trim(),
-                source = "zf",
+                source = source,
                 teacher = item.teacher.trim(),
                 campus = item.campus.trim(),
             )
         }
-        val kept = _courses.value.filter { it.source != "zf" }
-        val next = kept + synced
-        store.saveCourses(next)
-        _courses.value = next
-        com.hezhi.assistant.widget.WidgetUpdater.requestUpdateAll(context)
+        val hadCurrent = _timetables.value.any { it.isCurrent }
+        val now = System.currentTimeMillis()
+        val table = createImportedTimetable(source, synced, report.termStart, now)
         val term = AcademicTerm(report.year, report.term)
         AcademicSessionStore.saveLastSync(context, term, synced.size)
-        if (report.termStart.isNotBlank()) {
-            val parsed = runCatching { LocalDate.parse(report.termStart) }.getOrNull()
-            if (parsed != null) {
-                store.saveSetting(KEY_SEMESTER_START, parsed.toString())
-                _semesterStart.value = parsed.toString()
-                AcademicSessionStore.saveTermStart(context, parsed.toString())
-            }
-        }
+        validDateOrNull(report.termStart)?.let { AcademicSessionStore.saveTermStart(context, it) }
         refreshAcademicStatus()
-        val keptText = if (kept.isNotEmpty()) "，保留本地 ${kept.size} 门" else ""
-        val dateText = if (
-            report.termStart.isBlank() && _semesterStart.value.isNullOrBlank()
-        ) {
-            "；开学日期未获取，可手动设置"
-        } else {
-            ""
-        }
-        showMessage("已同步 ${synced.size} 门教务课程$keptText$dateText")
-        return true
+        showMessage(
+            if (hadCurrent) "已读取 ${synced.size} 门课程，新建课表「${table.name}」；当前课表未切换"
+            else "已读取 ${synced.size} 门课程，新建当前课表「${table.name}」"
+        )
+        return table
     }
 
     fun logoutAcademic() {

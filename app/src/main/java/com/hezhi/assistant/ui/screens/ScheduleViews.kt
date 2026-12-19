@@ -17,11 +17,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -90,6 +92,9 @@ fun WeekScheduleGrid(
     periods: List<PeriodTime>,
     rule: PeriodRule,
     onCourseClick: (Course, Offset) -> Unit,
+    editable: Boolean = false,
+    selectedBlankCell: Pair<Int, Int>? = null,
+    onBlankCellClick: ((Int, Int, Offset) -> Unit)? = null,
 ) {
     val days = if (showWeekend) (1..7).toList() else (1..5).toList()
     val m = metrics(periods, rule)
@@ -166,32 +171,42 @@ fun WeekScheduleGrid(
                     val highlight = date == selectedDate
                     Box(modifier = Modifier.weight(1f).height(m.totalHeight)) {
                         periods.forEach { period ->
-                            val top = m.tops[period.period] ?: 0.dp
-                            Box(
-                                modifier = Modifier
-                                    .offset(y = top + 2.dp)
-                                    .fillMaxWidth()
-                                    .height(m.rowHeight - 4.dp)
-                                    .padding(horizontal = 1.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(if (highlight) Color(0xFFE4F1EF) else EMPTY_CELL),
-                            )
+                            key(day, period.period) {
+                                val top = m.tops[period.period] ?: 0.dp
+                                val selected = selectedBlankCell == (day to period.period)
+                                EmptyGridCell(
+                                    day = day,
+                                    period = period.period,
+                                    selected = selected,
+                                    highlighted = highlight,
+                                    editable = editable,
+                                    onClick = onBlankCellClick,
+                                    modifier = Modifier
+                                        .offset(y = top + 2.dp)
+                                        .fillMaxWidth()
+                                        .height(m.rowHeight - 4.dp)
+                                        .padding(horizontal = 1.dp),
+                                )
+                            }
                         }
-                        courses.filter { it.weekday == day }.forEach { course ->
-                            val start = course.startPeriod
-                            val end = maxOf(start, course.endPeriod)
-                            val top = m.tops[start] ?: return@forEach
-                            val endTop = m.tops[end] ?: top
-                            val height = endTop + m.rowHeight - top - 4.dp
-                            CourseBlock(
-                                course = course,
-                                modifier = Modifier
-                                    .offset(y = top + 2.dp)
-                                    .fillMaxWidth()
-                                    .height(height)
-                                    .padding(horizontal = 2.dp),
-                                onClick = { origin -> onCourseClick(course, origin) },
-                            )
+                        courses.forEach { course ->
+                            course.slots.forEach { slot ->
+                                if (slot.weekday != day) return@forEach
+                                val start = maxOf(1, slot.startPeriod)
+                                val end = maxOf(start, slot.endPeriod)
+                                val top = m.tops[start] ?: return@forEach
+                                val endTop = m.tops[end] ?: top
+                                val height = endTop + m.rowHeight - top - 4.dp
+                                CourseBlock(
+                                    course = course,
+                                    modifier = Modifier
+                                        .offset(y = top + 2.dp)
+                                        .fillMaxWidth()
+                                        .height(height)
+                                        .padding(horizontal = 2.dp),
+                                    onClick = { origin -> onCourseClick(course, origin) },
+                                )
+                            }
                         }
                     }
                 }
@@ -215,6 +230,48 @@ fun WeekScheduleGrid(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun EmptyGridCell(
+    day: Int,
+    period: Int,
+    selected: Boolean,
+    highlighted: Boolean,
+    editable: Boolean,
+    onClick: ((Int, Int, Offset) -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val handle = rememberOriginHandle()
+    Box(
+        modifier = modifier
+            .trackOrigin(handle)
+            .clip(RoundedCornerShape(10.dp))
+            .background(
+                when {
+                    selected -> Color(0xFFDDEBFF)
+                    highlighted -> Color(0xFFE4F1EF)
+                    else -> EMPTY_CELL
+                }
+            )
+            .then(
+                if (editable) {
+                    Modifier.clickable { onClick?.invoke(day, period, handle.center()) }
+                } else {
+                    Modifier
+                }
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) {
+            Icon(
+                imageVector = Icons.Rounded.Add,
+                contentDescription = "在此添加课程",
+                tint = Color(0xFF2D7FF9),
+                modifier = Modifier.size(24.dp),
+            )
         }
     }
 }
@@ -343,7 +400,7 @@ private fun CourseBlock(
     modifier: Modifier = Modifier,
     onClick: (Offset) -> Unit,
 ) {
-    val palette = coursePalette(course.name)
+    val palette = coursePalette(course)
     val handle = rememberOriginHandle()
     BoxWithConstraints(
         modifier = modifier

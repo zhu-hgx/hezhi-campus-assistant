@@ -29,10 +29,14 @@ object CourseSchedule {
     ): List<CourseOccurrence> {
         if (week == null) return emptyList()
         return courses
-            .filter { it.weekday == date.dayOfWeek.value && CourseWeeks.includes(it.weeks, week) }
-            .mapNotNull { course ->
-                val range = PeriodTimes.range(periods, course.startPeriod, course.endPeriod) ?: return@mapNotNull null
-                CourseOccurrence(course, date, range.first, range.second, course.startPeriod, course.endPeriod)
+            .filter { CourseWeeks.includes(it.weeks, week) }
+            .flatMap { course ->
+                course.slots.mapNotNull { slot ->
+                    if (slot.weekday != date.dayOfWeek.value) return@mapNotNull null
+                    val range = PeriodTimes.range(periods, slot.startPeriod, slot.endPeriod)
+                        ?: return@mapNotNull null
+                    CourseOccurrence(course, date, range.first, range.second, slot.startPeriod, slot.endPeriod)
+                }
             }
             .sortedBy { it.start }
     }

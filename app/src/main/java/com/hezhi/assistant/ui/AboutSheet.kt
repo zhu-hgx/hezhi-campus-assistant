@@ -65,6 +65,9 @@ fun AboutSheet(
     val diagBusy by viewModel.diagBusy.collectAsState()
     val diagReport by viewModel.diagReport.collectAsState()
     val diagError by viewModel.diagError.collectAsState()
+    val updateChecking by viewModel.updateChecking.collectAsState()
+    val updateMessage by viewModel.updateCheckMessage.collectAsState()
+    val updateError by viewModel.updateCheckError.collectAsState()
     val context = LocalContext.current
     var showRaw by remember { mutableStateOf(false) }
 
@@ -99,6 +102,44 @@ fun AboutSheet(
                 }
             }
             Spacer(Modifier.height(16.dp))
+
+            GlassCard(contentPadding = PaddingValues(16.dp)) {
+                Text(
+                    text = "版本与更新",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = HezhiColors.Ink,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "启动后每天自动检查一次更新；发现新版本会弹窗提示，也可以在下方手动检查。安装仍需你在系统安装界面确认。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = HezhiColors.Titanium,
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    HezhiSecondaryButton(
+                        text = if (updateChecking) "正在检查…" else "检查更新",
+                        onClick = { viewModel.checkForUpdates(manual = true) },
+                        enabled = !updateChecking,
+                    )
+                    if (updateChecking) {
+                        Spacer(Modifier.width(12.dp))
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp,
+                            color = HezhiColors.Jade,
+                        )
+                    }
+                }
+                if (!updateMessage.isNullOrBlank()) {
+                    Spacer(Modifier.height(10.dp))
+                    CalloutBox(
+                        updateMessage!!,
+                        tone = if (updateError) CalloutTone.Error else CalloutTone.Success,
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
 
             GlassCard(contentPadding = PaddingValues(16.dp)) {
                 AboutLine(

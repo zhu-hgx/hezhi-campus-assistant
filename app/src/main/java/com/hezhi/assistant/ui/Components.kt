@@ -50,6 +50,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hezhi.assistant.data.Course
 import com.hezhi.assistant.ui.theme.HezhiColors
 import com.hezhi.assistant.ui.theme.LocalLowDeviceMode
 import com.hezhi.assistant.ui.theme.HezhiPageTokens
@@ -456,8 +457,36 @@ fun coursePalette(key: String): CoursePalette {
     return coursePalettes[index]
 }
 
+data class CourseColorOption(
+    val key: String,
+    val label: String,
+    val palette: CoursePalette,
+)
+
+val courseColorOptions: List<CourseColorOption> = listOf(
+    "mint" to "薄荷",
+    "amber" to "琥珀",
+    "blue" to "雾蓝",
+    "rose" to "玫瑰",
+    "violet" to "紫藤",
+    "teal" to "青色",
+    "olive" to "橄榄",
+).mapIndexed { index, (key, label) ->
+    CourseColorOption(key, label, coursePalettes[index])
+}
+
+fun coursePalette(course: Course): CoursePalette {
+    val chosen = course.color.takeIf { it.isNotBlank() }
+        ?.let { color -> courseColorOptions.firstOrNull { it.key == color } }
+    return chosen?.palette ?: coursePalette(course.name)
+}
+
+fun courseColorKeyForName(name: String): String {
+    val index = (name.hashCode() and 0x7fffffff) % courseColorOptions.size
+    return courseColorOptions[index].key
+}
+
 fun maskMiddle(value: String, keep: Int = 4): String {
     if (value.length <= keep * 2) return value
     return value.take(keep) + "…" + value.takeLast(keep)
 }
-

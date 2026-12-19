@@ -110,8 +110,9 @@ object WidgetData {
 
     fun load(context: Context): WidgetSnapshot {
         val store = LocalStore(File(context.filesDir, "store"))
-        val courses = store.loadCourses()
-        val termStart = store.loadSetting("semester_start")?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        val table = store.loadTimetables().firstOrNull { it.isCurrent }
+        val courses = table?.courses.orEmpty()
+        val termStart = table?.semesterStart?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         val periods = PeriodTimes.parse(store.loadSetting("period_times_json"))
         return build(courses, termStart, periods, LocalDate.now(), LocalTime.now())
     }

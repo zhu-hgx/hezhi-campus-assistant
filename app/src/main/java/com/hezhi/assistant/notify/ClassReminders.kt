@@ -17,6 +17,7 @@ import com.hezhi.assistant.MainActivity
 import com.hezhi.assistant.R
 import com.hezhi.assistant.data.Course
 import com.hezhi.assistant.data.LocalStore
+import com.hezhi.assistant.timetable.CourseOccurrence
 import com.hezhi.assistant.timetable.CourseSchedule
 import com.hezhi.assistant.timetable.CourseTimeState
 import com.hezhi.assistant.timetable.PeriodTimes
@@ -59,8 +60,9 @@ object ClassReminders {
 
     suspend fun reschedule(context: Context) = mutex.withLock {
         val store = LocalStore(File(context.filesDir, "store"))
-        val courses = store.loadCourses()
-        val start = store.loadSetting("semester_start")?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        val table = store.loadTimetables().firstOrNull { it.isCurrent }
+        val courses = table?.courses.orEmpty()
+        val start = table?.semesterStart?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         val periods = PeriodTimes.parse(store.loadSetting("period_times_json"))
         val remind = store.loadSetting("class_remind_enabled") == "1"
         val minutes = store.loadSetting("class_remind_minutes")?.toIntOrNull()?.coerceIn(5, 60) ?: 15
@@ -99,7 +101,7 @@ object ClassReminders {
             val date = key.split('@').getOrNull(1)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
             date != null && !date.isBefore(today)
         }
-        var hit: Triple<Course, LocalDateTime, LocalTime>? = null
+        var hit: Triple<CourseOccurrence, LocalDateTime, LocalTime>? = null
         for (offset in 0L..7L) {
             val day = today.plusDays(offset)
             CourseSchedule.occurrencesOn(courses, day, termStart, periods)
@@ -114,26 +116,26 @@ object ClassReminders {
                     val trigger = startAt.minusMinutes(lead.toLong())
                     val at = if (trigger.isAfter(now.plusSeconds(5))) trigger else now.plusSeconds(1)
                     if (at.isBefore(startAt)) {
-                        hit = Triple(occurrence.course, at, occurrence.end)
+                        hit = Triple(occurrence, at, occurrence.end)
                     }
                 }
             if (hit != null) break
         }
         val next = hit ?: run { saveNotified(store, notified); return }
         saveNotified(store, notified)
-        val occurrence = CourseSchedule.occurrencesOn(courses, next.second.toLocalDate(), termStart, periods)
-            .firstOrNull { it.course.id == next.first.id }
+        val occurrence = next.first
+        val course = occurrence.course
         val intent = Intent(context, ClassReminderReceiver::class.java).apply {
             action = ACTION_REMIND
-            putExtra("id", next.first.id)
-            putExtra("name", next.first.name)
-            putExtra("place", next.first.classroom)
-            putExtra("teacher", next.first.teacher)
-            putExtra("time", occurrence?.periodText ?: "${next.first.startPeriod}-${next.first.endPeriod}节")
-            putExtra("start", occurrence?.start?.format(hm) ?: "")
-            putExtra("end", occurrence?.end?.format(hm) ?: "")
-            putExtra("date", next.second.toLocalDate().toString())
-            putExtra("key", reminderKey(next.first, next.second.toLocalDate(), occurrence?.start ?: LocalTime.MIN))
+            putExtra("id", course.id)
+            putExtra("name", course.name)
+            putExtra("place", course.classroom)
+            putExtra("teacher", course.teacher)
+            putExtra("time", occurrence.periodText)
+            putExtra("start", occurrence.start.format(hm))
+            putExtra("end", occurrence.end.format(hm))
+            putExtra("date", occurrence.date.toString())
+            putExtra("key", reminderKey(course, occurrence.date, occurrence.start))
             putExtra("lead", lead)
         }
         setExact(am, next.second.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), PendingIntent.getBroadcast(context, RC_REMIND, intent, flags()))
@@ -205,11 +207,16 @@ object ClassReminders {
         val startAt = if (startTime != null) LocalDateTime.of(date, startTime) else now
         val endAt = if (endTime != null) LocalDateTime.of(date, endTime) else startAt
         val periods = PeriodTimes.parse(store.loadSetting("period_times_json"))
-        val courses = store.loadCourses()
-        val termStart = store.loadSetting("semester_start")?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        val table = store.loadTimetables().firstOrNull { it.isCurrent }
+        val courses = table?.courses.orEmpty()
+        val termStart = table?.semesterStart?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         val occurrences = CourseSchedule.occurrencesOn(courses, now.toLocalDate(), termStart, periods)
         val ongoing = CourseSchedule.current(occurrences, now.toLocalTime())
-        val target = occurrences.firstOrNull { it.course.id == intent.getStringExtra("id") && it.date == date }
+        val target = occurrences.firstOrNull {
+            it.course.id == intent.getStringExtra("id") &&
+                it.date == date &&
+                (startTime == null || it.start == startTime)
+        }
         val targetState = target?.let { CourseSchedule.state(it, now.toLocalTime()) }
         val tooEarly = now.isBefore(startAt.minusMinutes(lead.toLong()))
         if (tooEarly) return
