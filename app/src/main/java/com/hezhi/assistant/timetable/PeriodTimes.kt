@@ -64,11 +64,18 @@ object PeriodTimes {
     fun defaults(): List<PeriodTime> = generate(defaultRule())
 
     fun parse(raw: String?): List<PeriodTime> {
-        val (rule, times) = decode(raw)
-        return normalize(rule, times)
+        val decoded = decodeDetailed(raw)
+        val times = decoded.times.sortedBy { it.period }
+        // 新版保存格式里的 periods 是用户逐节修改后的结果，必须原样保留；
+        // normalize 只用于修复旧版数组或缺少大课间字段的存量数据。
+        return if (decoded.explicitTimes && validate(times) == null) {
+            times
+        } else {
+            normalize(decoded.rule, times)
+        }
     }
 
-    fun ruleOf(raw: String?): PeriodRule = decode(raw).first
+    fun ruleOf(raw: String?): PeriodRule = decodeDetailed(raw).rule
 
     fun encode(rule: PeriodRule, times: List<PeriodTime>): String = JSONObject().apply {
         put("rule", JSONObject().apply {
@@ -237,11 +244,17 @@ object PeriodTimes {
         return if (isLegacy) encode(defaultRule(), defaults()) else null
     }
 
-    private fun decode(raw: String?): Pair<PeriodRule, List<PeriodTime>> {
-        if (raw.isNullOrBlank()) return defaultRule() to defaults()
+    private data class DecodedPeriods(
+        val rule: PeriodRule,
+        val times: List<PeriodTime>,
+        val explicitTimes: Boolean,
+    )
+
+    private fun decodeDetailed(raw: String?): DecodedPeriods {
+        if (raw.isNullOrBlank()) return DecodedPeriods(defaultRule(), defaults(), false)
         return runCatching {
             if (raw.trim().startsWith("[")) {
-                legacyDefaultRule() to readPeriods(JSONArray(raw))
+                DecodedPeriods(legacyDefaultRule(), readPeriods(JSONArray(raw)), false)
             } else {
                 val obj = JSONObject(raw)
                 val r = obj.optJSONObject("rule")
@@ -263,9 +276,13 @@ object PeriodTimes {
                     bigBreak2After = r.optInt("big2After", 0),
                     bigBreak2Minutes = r.optInt("big2Min", 0),
                 )
-                rule to readPeriods(obj.optJSONArray("periods") ?: JSONArray())
+                DecodedPeriods(
+                    rule = rule,
+                    times = readPeriods(obj.optJSONArray("periods") ?: JSONArray()),
+                    explicitTimes = r?.has("big1Min") == true || r?.has("big2Min") == true,
+                )
             }
-        }.getOrElse { defaultRule() to defaults() }
+        }.getOrElse { DecodedPeriods(defaultRule(), defaults(), false) }
     }
 
     private fun readPeriods(arr: JSONArray): List<PeriodTime> =

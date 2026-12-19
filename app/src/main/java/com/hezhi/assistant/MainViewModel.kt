@@ -70,6 +70,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         const val KEY_LOW_DEVICE = "low_device_mode"
         const val KEY_REMIND = "class_remind_enabled"
         const val KEY_REMIND_MINUTES = "class_remind_minutes"
+        const val KEY_TAIL_MINUTES = "class_countdown_tail_minutes"
         const val KEY_COUNTDOWN = "class_countdown_enabled"
         const val KEY_MUTED = "class_remind_muted"
         const val KEY_PERIODS = "period_times_json"
@@ -124,8 +125,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _classRemind = MutableStateFlow(store.loadSetting(KEY_REMIND) == "1")
     val classRemindEnabled: StateFlow<Boolean> = _classRemind.asStateFlow()
-    private val _remindMinutes = MutableStateFlow(store.loadSetting(KEY_REMIND_MINUTES)?.toIntOrNull() ?: 15)
+    private val _remindMinutes = MutableStateFlow(
+        store.loadSetting(KEY_REMIND_MINUTES)?.toIntOrNull()?.coerceIn(1, 180) ?: 15,
+    )
     val classRemindMinutes: StateFlow<Int> = _remindMinutes.asStateFlow()
+    private val _tailMinutes = MutableStateFlow(
+        store.loadSetting(KEY_TAIL_MINUTES)?.toIntOrNull()?.coerceIn(0, 180) ?: 15,
+    )
+    val classTailMinutes: StateFlow<Int> = _tailMinutes.asStateFlow()
     private val _countdown = MutableStateFlow(store.loadSetting(KEY_COUNTDOWN) == "1")
     val countdownEnabled: StateFlow<Boolean> = _countdown.asStateFlow()
     private val _muted = MutableStateFlow(store.loadSetting(KEY_MUTED).orEmpty().split('|').filter { it.isNotBlank() }.toSet())
@@ -134,6 +141,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     init {
         com.hezhi.assistant.timetable.PeriodTimes.migrateLegacyDefault(initialPeriodRaw)?.let { migrated ->
             store.saveSetting(KEY_PERIODS, migrated)
+        }
+        // 旧版本只有一份全局作息：迁移时复制到每张已有课表，之后每张课表各自维护。
+        val fallbackSchedule = store.loadSetting(KEY_PERIODS) ?: defaultPeriodSchedule()
+        val filledTimetables = _timetables.value.map { table ->
+            if (table.periodSchedule.isNullOrBlank()) table.copy(periodSchedule = fallbackSchedule) else table
+        }
+        if (filledTimetables != _timetables.value) {
+            store.saveTimetables(filledTimetables)
+            _timetables.value = filledTimetables
+            _courses.value = filledTimetables.firstOrNull { it.isCurrent }?.courses.orEmpty()
+        }
+        val currentSchedule = filledTimetables.firstOrNull { it.isCurrent }?.periodSchedule
+        if (!currentSchedule.isNullOrBlank() && store.loadSetting(KEY_PERIODS) != currentSchedule) {
+            store.saveSetting(KEY_PERIODS, currentSchedule)
         }
         if (store.loadSetting(KEY_GUIDE_DONE) == null) {
             val guideStarted = store.loadSetting(KEY_GUIDE_STEP) != null
@@ -151,6 +172,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
     private val _periods = MutableStateFlow(com.hezhi.assistant.timetable.PeriodTimes.parse(store.loadSetting(KEY_PERIODS)))
     val periodTimes: StateFlow<List<com.hezhi.assistant.timetable.PeriodTime>> = _periods.asStateFlow()
+    private val _periodRule = MutableStateFlow(
+        com.hezhi.assistant.timetable.PeriodTimes.ruleOf(store.loadSetting(KEY_PERIODS)),
+    )
+    val periodRule: StateFlow<com.hezhi.assistant.timetable.PeriodRule> = _periodRule.asStateFlow()
     private val _monthView = MutableStateFlow(store.loadSetting(KEY_CALENDAR_MONTH) == "1")
     val calendarMonthView: StateFlow<Boolean> = _monthView.asStateFlow()
     private val _showLunar = MutableStateFlow(store.loadSetting(KEY_SHOW_LUNAR) != "0")
@@ -383,7 +408,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     @Deprecated("导入现在总是新建独立课表，参数不再生效")
     fun confirmImport(replaceExisting: Boolean): Boolean = confirmImport()
 
-    /** 没有当前课表时创建一个默认课表；用于“添加课程”入口的兜底。 */
+    /** 没有当前课表时创建一个默认课表；用于导入失败后手动添加课程的兜底。 */
     fun ensureCurrentTimetable(): String {
         _timetables.value.firstOrNull { it.isCurrent }?.let { return it.id }
         val now = System.currentTimeMillis()
@@ -396,6 +421,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             source = CourseSources.MANUAL,
             createdAt = now,
             updatedAt = now,
+            periodSchedule = defaultPeriodSchedule(),
         )
         commitTimetables(_timetables.value + table)
         return table.id
@@ -609,6 +635,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             source = source,
             createdAt = createdAt,
             updatedAt = createdAt,
+            periodSchedule = defaultPeriodSchedule(),
             courses = imported,
         )
         commitTimetables(existing + table)
@@ -617,6 +644,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun normalizeTimetables(tables: List<Timetable>): List<Timetable> {
         if (tables.isEmpty()) return emptyList()
+        val fallbackSchedule = tables.firstOrNull { it.isCurrent }?.periodSchedule?.takeIf { it.isNotBlank() }
+            ?: tables.firstOrNull { !it.periodSchedule.isNullOrBlank() }?.periodSchedule
+            ?: store.loadSetting(KEY_PERIODS)?.takeIf { it.isNotBlank() }
+            ?: defaultPeriodSchedule()
         var currentFound = false
         val normalized = tables.map { table ->
             val id = table.id.ifBlank { newId("timetable") }
@@ -632,6 +663,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 courses = courses,
                 totalWeeks = TimetableRules.totalWeeks(courses),
                 isCurrent = current,
+                periodSchedule = table.periodSchedule?.takeIf { it.isNotBlank() } ?: fallbackSchedule,
             )
         }
         return if (currentFound) normalized else normalized.mapIndexed { index, table ->
@@ -647,6 +679,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _courses.value = current?.courses.orEmpty()
         _semesterStart.value = current?.semesterStart
         store.saveSetting(KEY_SEMESTER_START, current?.semesterStart)
+        val currentSchedule = current?.periodSchedule?.takeIf { it.isNotBlank() }
+        if (currentSchedule != null) {
+            if (store.loadSetting(KEY_PERIODS) != currentSchedule) {
+                store.saveSetting(KEY_PERIODS, currentSchedule)
+            }
+            val parsed = com.hezhi.assistant.timetable.PeriodTimes.parse(currentSchedule)
+            if (_periods.value != parsed) _periods.value = parsed
+            _periodRule.value = com.hezhi.assistant.timetable.PeriodTimes.ruleOf(currentSchedule)
+        }
         com.hezhi.assistant.widget.WidgetUpdater.requestUpdateAll(context)
         com.hezhi.assistant.notify.ClassReminders.rescheduleSoon(context)
     }
@@ -658,9 +699,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setRemindMinutes(minutes: Int) {
-        val value = minutes.coerceIn(5, 60)
+        val value = minutes.coerceIn(1, 180)
         store.saveSetting(KEY_REMIND_MINUTES, value.toString())
         _remindMinutes.value = value
+        com.hezhi.assistant.notify.ClassReminders.rescheduleSoon(context)
+    }
+
+    fun setTailMinutes(minutes: Int) {
+        val value = minutes.coerceIn(0, 180)
+        store.saveSetting(KEY_TAIL_MINUTES, value.toString())
+        _tailMinutes.value = value
         com.hezhi.assistant.notify.ClassReminders.rescheduleSoon(context)
     }
 
@@ -670,6 +718,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         com.hezhi.assistant.notify.ClassReminders.rescheduleSoon(context)
     }
 
+    fun testIslandNotification() {
+        showMessage(com.hezhi.assistant.notify.ClassReminders.startTestNotification(context))
+    }
+
     fun setCourseMuted(name: String, muted: Boolean) {
         val next = if (muted) _muted.value + name else _muted.value - name
         store.saveSetting(KEY_MUTED, next.joinToString("|"))
@@ -677,10 +729,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         com.hezhi.assistant.notify.ClassReminders.rescheduleSoon(context)
     }
 
-    fun periodRule(): com.hezhi.assistant.timetable.PeriodRule =
-        com.hezhi.assistant.timetable.PeriodTimes.ruleOf(store.loadSetting(KEY_PERIODS))
-
     fun setPeriodSchedule(
+        timetableId: String?,
         rule: com.hezhi.assistant.timetable.PeriodRule,
         times: List<com.hezhi.assistant.timetable.PeriodTime>,
     ): String? {
@@ -689,13 +739,42 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             showMessage(error)
             return error
         }
-        store.saveSetting(KEY_PERIODS, com.hezhi.assistant.timetable.PeriodTimes.encode(rule, times))
-        _periods.value = times
-        com.hezhi.assistant.widget.WidgetUpdater.requestUpdateAll(context)
-        com.hezhi.assistant.notify.ClassReminders.rescheduleSoon(context)
+        val tables = _timetables.value
+        val target = if (timetableId == null) {
+            tables.firstOrNull { it.isCurrent }
+        } else {
+            tables.firstOrNull { it.id == timetableId } ?: run {
+                showMessage("课表不存在")
+                return "课表不存在"
+            }
+        }
+        val encoded = com.hezhi.assistant.timetable.PeriodTimes.encode(rule, times)
+        if (target != null) {
+            commitTimetables(
+                tables.map {
+                    if (it.id == target.id) {
+                        it.copy(periodSchedule = encoded, updatedAt = System.currentTimeMillis())
+                    } else {
+                        it
+                    }
+                }
+            )
+        } else {
+            store.saveSetting(KEY_PERIODS, encoded)
+            _periods.value = times
+            _periodRule.value = com.hezhi.assistant.timetable.PeriodTimes.ruleOf(encoded)
+            com.hezhi.assistant.widget.WidgetUpdater.requestUpdateAll(context)
+            com.hezhi.assistant.notify.ClassReminders.rescheduleSoon(context)
+        }
         showMessage("上课时间已更新")
         return null
     }
+
+    private fun defaultPeriodSchedule(): String =
+        com.hezhi.assistant.timetable.PeriodTimes.encode(
+            com.hezhi.assistant.timetable.PeriodTimes.defaultRule(),
+            com.hezhi.assistant.timetable.PeriodTimes.defaults(),
+        )
 
     fun setCalendarMonthView(expanded: Boolean) {
         store.saveSetting(KEY_CALENDAR_MONTH, if (expanded) "1" else "0")

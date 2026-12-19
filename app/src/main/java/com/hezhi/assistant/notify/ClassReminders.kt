@@ -20,6 +20,7 @@ import com.hezhi.assistant.data.LocalStore
 import com.hezhi.assistant.timetable.CourseOccurrence
 import com.hezhi.assistant.timetable.CourseSchedule
 import com.hezhi.assistant.timetable.CourseTimeState
+import com.hezhi.assistant.timetable.PeriodRule
 import com.hezhi.assistant.timetable.PeriodTimes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +29,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
-import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -43,12 +43,15 @@ object ClassReminders {
     const val CHANNEL_COUNTDOWN = "class_ongoing_countdown"
     const val ACTION_REMIND = "com.hezhi.assistant.CLASS_REMIND_TICK"
     const val ACTION_COUNTDOWN = "com.hezhi.assistant.CLASS_COUNTDOWN_TICK"
+    const val ACTION_TEST_END = "com.hezhi.assistant.CLASS_TEST_END"
 
     private const val KEY_NOTIFIED = "class_remind_notified"
     private const val RC_REMIND = 8401
     private const val RC_COUNTDOWN = 8402
+    private const val RC_TEST_END = 8403
     private const val ID_REMIND = 8411
     private const val ID_COUNTDOWN = 8412
+    private const val ID_TEST = 8413
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
     private val hm = DateTimeFormatter.ofPattern("HH:mm")
@@ -64,12 +67,14 @@ object ClassReminders {
         val courses = table?.courses.orEmpty()
         val start = table?.semesterStart?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         val periods = PeriodTimes.parse(store.loadSetting("period_times_json"))
+        val rule = PeriodTimes.ruleOf(store.loadSetting("period_times_json"))
         val remind = store.loadSetting("class_remind_enabled") == "1"
-        val minutes = store.loadSetting("class_remind_minutes")?.toIntOrNull()?.coerceIn(5, 60) ?: 15
+        val minutes = store.loadSetting("class_remind_minutes")?.toIntOrNull()?.coerceIn(1, 180) ?: 15
+        val tailMinutes = store.loadSetting("class_countdown_tail_minutes")?.toIntOrNull()?.coerceIn(0, 180) ?: 15
         val countdown = store.loadSetting("class_countdown_enabled") == "1"
         val muted = store.loadSetting("class_remind_muted").orEmpty().split('|').filter { it.isNotBlank() }.toSet()
         scheduleNext(context, store, courses, start, periods, remind, minutes, muted)
-        updateCountdown(context, courses, start, periods, countdown)
+        updateCountdown(context, courses, start, periods, rule, countdown, minutes, tailMinutes)
     }
 
     private fun reminderKey(course: Course, date: LocalDate, start: LocalTime) =
@@ -146,7 +151,10 @@ object ClassReminders {
         courses: List<Course>,
         termStart: LocalDate?,
         periods: List<com.hezhi.assistant.timetable.PeriodTime>,
+        rule: PeriodRule,
         enabled: Boolean,
+        leadMinutes: Int,
+        tailMinutes: Int,
     ) {
         val nm = NotificationManagerCompat.from(context)
         val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
@@ -159,35 +167,49 @@ object ClassReminders {
         if (!canNotify(context)) return
         ensureChannels(context)
         val now = LocalDateTime.now()
-        val today = now.toLocalDate()
-        val occurrences = CourseSchedule.occurrencesOn(courses, today, termStart, periods)
-        val current = CourseSchedule.current(occurrences, now.toLocalTime())
-        val upcoming = CourseSchedule.next(occurrences, now.toLocalTime())
-        val (title, text, delay) = when {
-            current != null -> {
-                val left = Duration.between(now.toLocalTime(), current.end).toMinutes().coerceAtLeast(1)
-                Triple("正在上课：${current.course.name}", "距下课还剩 $left 分钟 · ${current.course.classroom}", 2L)
-            }
-            upcoming != null -> {
-                val wait = Duration.between(now.toLocalTime(), upcoming.start).toMinutes().coerceAtLeast(1)
-                Triple("下节 ${upcoming.start.format(hm)}：${upcoming.course.name}", "$wait 分钟后上课 · ${upcoming.course.classroom}", if (wait <= 20) 2L else 10L)
-            }
-            occurrences.isEmpty() -> Triple("今日无课", "打开合职助手查看课表", 60L)
-            else -> Triple("今日课程已上完", "共 ${occurrences.size} 节已结束", 60L)
+        val occurrences = (0L..7L).flatMap { offset ->
+            CourseSchedule.occurrencesOn(courses, now.toLocalDate().plusDays(offset), termStart, periods)
+        }
+        val content = CountdownContentBuilder.active(now, occurrences, rule, leadMinutes, tailMinutes)
+        if (content == null) {
+            nm.cancel(ID_COUNTDOWN)
+            val nextWakeAt = CountdownContentBuilder.nextWindowStart(
+                now, occurrences, rule, leadMinutes, tailMinutes,
+            ) ?: now.plusDays(1)
+            scheduleAlarm(am, nextWakeAt, tick)
+            return
         }
         val open = PendingIntent.getActivity(context, 8415, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), flags())
-        val notification = NotificationCompat.Builder(context, CHANNEL_COUNTDOWN)
+        val promote = content.liveActivity && canPostPromotedNotifications(context)
+        val builder = NotificationCompat.Builder(context, CHANNEL_COUNTDOWN)
             .setSmallIcon(R.drawable.ic_stat_pangguai)
-            .setContentTitle(title)
-            .setContentText(text)
+            .setContentTitle(content.title)
+            .setContentText(content.text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setContentIntent(open)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .build()
-        runCatching { nm.notify(ID_COUNTDOWN, notification) }
-        am?.let { runCatching { it.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + delay * 60_000L, tick) } }
+            .setRequestPromotedOngoing(promote)
+            .setWhen(content.countdownTarget.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())
+            .setShowWhen(true)
+            .setUsesChronometer(true)
+            .setChronometerCountDown(true)
+        runCatching { nm.notify(ID_COUNTDOWN, builder.build()) }
+        val refreshAt = content.refreshMinutes?.let { now.plusMinutes(it) }
+        val nextWakeAt = listOfNotNull(refreshAt, content.nextBoundary).minOrNull() ?: now.plusDays(1)
+        scheduleAlarm(am, nextWakeAt, tick)
+    }
+
+    private fun scheduleAlarm(am: AlarmManager?, at: LocalDateTime, tick: PendingIntent) {
+        if (am == null) return
+        runCatching { setExact(am, at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), tick) }
+    }
+
+    private fun canPostPromotedNotifications(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < 36) return false
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return false
+        return runCatching { nm.canPostPromotedNotifications() }.getOrDefault(false)
     }
 
     fun fire(context: Context, intent: Intent) {
@@ -270,6 +292,52 @@ object ClassReminders {
         ) return false
         return NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
+
+    fun startTestNotification(context: Context): String {
+        val app = context.applicationContext
+        if (!canNotify(app)) return "请先允许通知后再测试"
+        ensureChannels(app)
+        val nm = NotificationManagerCompat.from(app)
+        val am = app.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+        val end = pending(app, ACTION_TEST_END, RC_TEST_END)
+        am?.cancel(end)
+        val open = PendingIntent.getActivity(
+            app,
+            8415,
+            Intent(app, MainActivity::class.java).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP,
+            ),
+            flags(),
+        )
+        val allowed = canPostPromotedNotifications(app)
+        val endAt = LocalDateTime.now().plusSeconds(60)
+        val notification = NotificationCompat.Builder(app, CHANNEL_COUNTDOWN)
+            .setSmallIcon(R.drawable.ic_stat_pangguai)
+            .setContentTitle("上岛测试")
+            .setContentText("60 秒后自动收起")
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setContentIntent(open)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setRequestPromotedOngoing(allowed)
+            .setWhen(endAt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())
+            .setShowWhen(true)
+            .setUsesChronometer(true)
+            .setChronometerCountDown(true)
+            .build()
+        runCatching { nm.notify(ID_TEST, notification) }
+        scheduleAlarm(am, endAt, end)
+        return when {
+            Build.VERSION.SDK_INT < 36 -> "当前系统低于 Android 16，已发送普通测试通知"
+            allowed -> "已发送 60 秒测试通知，请查看状态栏或流体云"
+            else -> "系统未允许实时活动，已发送普通测试通知；请到通知设置开启实时活动"
+        }
+    }
+
+    fun finishTestNotification(context: Context) {
+        NotificationManagerCompat.from(context).cancel(ID_TEST)
+    }
 }
 
 class ClassReminderReceiver : BroadcastReceiver() {
@@ -278,7 +346,11 @@ class ClassReminderReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 if (intent.action == ClassReminders.ACTION_REMIND) ClassReminders.fire(context.applicationContext, intent)
-                ClassReminders.reschedule(context.applicationContext)
+                if (intent.action == ClassReminders.ACTION_TEST_END) {
+                    ClassReminders.finishTestNotification(context.applicationContext)
+                } else {
+                    ClassReminders.reschedule(context.applicationContext)
+                }
             } finally {
                 pending.finish()
             }

@@ -6,7 +6,7 @@
 
 **把合职的每一天，装进这一个 App**
 
-面向合肥职业技术学院的非官方 Android 校园助手。当前版本 `0.12.0`，包名 `com.hezhi.assistant`；原生 Kotlin + Jetpack Compose，四个底部 Tab（课程表 / 学习 / 取件 / 生活）；本地优先、不设自建后端，采用 MIT 协议。快递平台中心承自 [nigong-HAUTers](https://github.com/zzhouse666/nigong-HAUTers)（MIT），项目与学校及各平台均无隶属关系。
+面向合肥职业技术学院的非官方 Android 校园助手。当前版本 `0.13.0`，包名 `com.hezhi.assistant`；原生 Kotlin + Jetpack Compose，四个底部 Tab（课程表 / 学习 / 取件 / 生活）；本地优先、不设自建后端，采用 MIT 协议。快递平台中心承自 [nigong-HAUTers](https://github.com/zzhouse666/nigong-HAUTers)（MIT），项目与学校及各平台均无隶属关系。
 
 [![最新版本](https://img.shields.io/github/v/release/zhu-hgx/hezhi-campus-assistant?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=174B8E)](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest)
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white)](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest)
@@ -24,15 +24,15 @@
 
 ## 📦 快速下载（多线路加速）
 
-**系统要求**：Android 8.0（API 26）及以上；当前 APK 为多架构通用包（`arm64-v8a`、`armeabi-v7a`、`x86`、`x86_64`）；安装包大小约 59.5 MB。覆盖安装同签名版本可保留课表、登录状态和本地设置。
+**系统要求**：Android 8.0（API 26）及以上；当前 APK 为多架构通用包（`arm64-v8a`、`armeabi-v7a`、`x86`、`x86_64`）；安装包大小约 59.6 MB。覆盖安装同签名版本可保留课表、登录状态和本地设置。
 
 | 渠道 | 适用网络 | 下载链接 |
 | --- | --- | --- |
-| **GitHub Releases（官方直连）** | 可访问 GitHub 的网络 | [最新版本 v0.12.0](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest) · [全部历史版本](https://github.com/zhu-hgx/hezhi-campus-assistant/releases) |
-| **CDN 主线（gh-proxy.com）** | 国内优先线路 | [下载 v0.12.0 APK](https://gh-proxy.com/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.12.0/hezhi-assistant-0.12.0.apk) |
-| **亚太加速（gh-proxy.org）** | 海外 / 亚太加速线路 | [下载 v0.12.0 APK](https://gh-proxy.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.12.0/hezhi-assistant-0.12.0.apk) |
-| **多线备用代理（ghproxy.vip）** | 多线路备用 | [下载 v0.12.0 APK](https://ghproxy.vip/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.12.0/hezhi-assistant-0.12.0.apk) |
-| **国内备用节点（gh.h233.eu.org）** | 国内备用节点 | [下载 v0.12.0 APK](https://gh.h233.eu.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.12.0/hezhi-assistant-0.12.0.apk) |
+| **GitHub Releases（官方直连）** | 可访问 GitHub 的网络 | [最新版本 v0.13.0](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest) · [全部历史版本](https://github.com/zhu-hgx/hezhi-campus-assistant/releases) |
+| **CDN 主线（gh-proxy.com）** | 国内优先线路 | [下载 v0.13.0 APK](https://gh-proxy.com/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.13.0/hezhi-assistant-0.13.0.apk) |
+| **亚太加速（gh-proxy.org）** | 海外 / 亚太加速线路 | [下载 v0.13.0 APK](https://gh-proxy.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.13.0/hezhi-assistant-0.13.0.apk) |
+| **多线备用代理（ghproxy.vip）** | 多线路备用 | [下载 v0.13.0 APK](https://ghproxy.vip/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.13.0/hezhi-assistant-0.13.0.apk) |
+| **国内备用节点（gh.h233.eu.org）** | 国内备用节点 | [下载 v0.13.0 APK](https://gh.h233.eu.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.13.0/hezhi-assistant-0.13.0.apk) |
 
 > 加速线路为第三方公共 GitHub 代理，线路可能随网络环境变化而失效，无法访问时请切换其他线路或使用官方直连。在微信 / QQ 内打开时，请改用系统浏览器下载。当前 Release 使用本机调试密钥签名，便于个人安装和覆盖升级；公开发布前请换成正式签名。主仓库 `dist/` 仅保留最新版，历史 APK 与源码包存放在 Releases。
 
@@ -44,10 +44,12 @@
 
 ## 🗂️ 功能模块
 
+- **首次设置权限引导**：第一页提供通知、实时活动、闹钟、后台运行（电池优化）、自启动、通知使用权和短信权限的授权跳转，并说明自启动用于手机重启后恢复课表提醒、上课倒计时、桌面小组件和后台任务。
+
 ### 📅 课程表
 
 - **教务同步**：支持「学号密码获取课表」直连和「网页登录获取课表」备用两种方式，只读读取「专业管理系统」当前学期课表。
-  - **学号密码直连（默认）**：在首次设置第二页或课程表右上角「+ → 学号密码获取课表」输入学号和学校统一身份认证密码；应用经 WebVPN/CAS 提交登录，访问「专业管理系统」学生课表并解析当前学期（第一/第二学期）的 HTML 课表。登录成功后学号、密码和会话 Cookie 使用 Android Keystore 加密保存，会话失效时可用已保存的密码自动重登；可在直连弹窗中清除教务登录会话和保存的密码。
+  - **学号密码直连（默认）**：在首次设置第二页或课程表右上角「+ → 学号密码获取课表」输入学号和学校统一身份认证密码；应用经 WebVPN/CAS 提交登录，访问「专业管理系统」学生课表并解析当前学期（第一/第二学期）的 HTML 课表。登录页提示学校统一身份认证密码需同时包含特殊符号、大写字母、小写字母和数字。登录成功后学号、密码和会话 Cookie 使用 Android Keystore 加密保存，会话失效时可用已保存的密码自动重登；可在直连弹窗中清除教务登录会话和保存的密码。
   - **网页登录（备用）**：点击「+ → 网页登录获取课表」后，在 App 内打开学校官方页面；登录后选择学年学期/周次并点「查询」，等课表显示后点右上角「读取本页」。App 读取当前页（含同源 iframe）的课表表格。这条流程的学号、密码和验证码只在官方页面输入，会话 Cookie 由系统 WebView 保存。
   - **每次成功读取都会新建一张独立课表**，不会合并、替换或清空已有课表。已有当前课表时不会自动切换，只有原本没有当前课表时才会把新表设为当前。每张表记录来源和获取时间，可在课表管理中手动切换或删除重复导入。`AcademicParsers` 中的新版正方 `/jwglxt` 适配代码保留，但不用于本校当前系统。
   - 首次设置第二页的直连表单读取成功后不会自动跳过后续步骤，仍需完成学期日期与作息设置；当前课表页面不提供校历第一周日期，需在课程表页手动设置「开学日期」，未设置时会先跳到最早有课的一周。
@@ -55,8 +57,10 @@
   - **边界**：教务读取不会提交选课、退课、成绩修改等写操作，不伪造课程；专业管理系统与参考项目 `zfnew` 的新版正方接口不同。
 - **教务中心（正方接口版）**：复用网页登录的教务会话查询成绩、考试安排、调课消息、空闲教室，全部只读；本校当前是「专业管理系统」，这组查询尚未适配，进入后会显示官方系统页面并提示暂不支持。
 - **课表管理**：课程操作页的「课表管理」会展示全部课表，支持按当前/名称/最近获取排序，按来源筛选；卡片显示课表名称、当前标记、开学日期和总周数，可切换当前、重命名、删除（二次确认），也提供暂未开放的「新建课表」占位入口。删除当前课表时会自动选择剩余课表中最新的一张作为当前。
-- **周网格编辑**：从课表管理点「编辑」进入该课表的周网格。顶部显示课表名、共 N 周和上一周/下一周切换；左侧是节次与上下课时间，表头为周一至周日（周末可按设置隐藏），保留午休/晚休分隔。点击空白格会先显示蓝色「＋」，再次点击进入新建课程；点击已有课程块会打开底部课程详情，详情右上角仍有「＋」添加入口。
+- **每张课表独立作息**：每张课表各自保存一套上课时间与课间规则，切换当前课表会自动应用对应作息；旧版全局作息会迁移到已有课表，新建课表固定使用默认作息。上课时间入口不再放在「课程操作」里，改为在课表左侧点击节次打开。
+- **周网格编辑**：从课表管理点「编辑」进入该课表的周网格。顶部显示课表名、共 N 周和上一周/下一周切换；左侧是节次与上下课时间，表头为周一至周日（周末可按设置隐藏），保留午休/晚休分隔。点击空白格会先显示蓝色「＋」，再次点击进入新建课程；点击已有课程块会打开底部课程详情，详情右上角仍有「＋」添加入口；点击左侧节次打开上课时间设置，时间按上下滚轮选择。
 - **课程表单与课程字段**：新建/编辑课程支持名称、多个上课时间段、上课周数、背景色、教室、教师、校区和来源；表单顶部为「取消 / 完成」，未填名称时不能完成。保存前会校验名称、结束节次不早于开始节次、周次格式、同课程内时间段重叠，以及与同一课表中其他课程的周次/节次冲突；取消不会写入，保存后会同步刷新当前课表、主屏、日历、小组件和课前提醒。
+- **通知栏实时活动与系统上岛**：按上午/下午/晚课时段显示。课前提前 X 分钟开始，课程之间继续显示下节课倒计时，一个时段最后一节下课后继续保留 Y 分钟再自动收起；X、Y 均可在「课程操作」里直接输入分钟数。在 Android 16+ 且系统开放实时活动（如 ColorOS 流体云、小米超级岛等）时自动申请上岛，未支持或关闭权限时退回普通通知。「课程操作 → 测试上岛」可发送 60 秒测试通知，便于逐台手机验证。
 - **图片导入与手动校正**：从相册选择课表图片或点「试用示例」，用设备端 ML Kit 中文 OCR 和 `TimetableParser` 提取课程名、周次、星期、节次、教室。
   - 识别成功后保存为**一张新的独立课表**，不再提供替换/追加合并选项，也不会改动已有课表；已有当前课表时不会自动切换。识别有误时，在课表网格点课程查看详情并编辑，或在空白格/右上角 `+` 手动添加；OCR 原文为空、字段不完整时，会先做二值化与放大预处理重试，仍失败会显示 OCR 原文并提供手动添加入口。
   - 课程支持多个上课时间段、背景色和来源标记（教务同步 / 网页登录 / 图片导入 / 手动添加）。旧版 `courses.json` 会在首次读取时迁移为一张当前课表。
@@ -88,7 +92,7 @@
 
 ### 📦 取件
 
-- **取件主页**：顶部为「取件码」标题和关于按钮；标题下方「身份码取件」直接打开快递平台中心的第二个 Tab「身份码」，主体内嵌快递平台中心的「快递」分段。
+- **取件主页**：顶部为「取件码」标题，右上角小按钮「身份码/快递账号设置」打开快递平台中心的「身份码」页；下方是「快递 / 身份码」两个可左右切换的页签。快递页内嵌五平台包裹，身份码页显示淘宝/菜鸟与拼多多的身份码条码卡片（可切换、默认拼多多）。
 - **五平台快递聚合**：聚合淘宝菜鸟、拼多多、京东、顺丰、如意邻里包裹与取件码；支持按取件码/运单号查询、待取件/运输中/已签收分段、扫描取件短信、通知栏取件码识别和包裹详情。
   - 运单号查询命中（含后 4 位验证）后会显示结果，由你选择「添加快递」或「暂不添加」；只有选择添加才写入跟踪列表。
   - 快递平台中心同时含 **快递 / 身份码 / 快递账号** 三个分段，取件页直接显示「快递」分段，不再保留旧的「主页 → 快递平台」两级入口。
@@ -120,7 +124,7 @@
   - 当前目标读取 `raTargetNum`、`qualifiedCount`、今日里程、当前任务/时段/最少打卡点；学期列表与跑步记录读取 `sumNumber`、`sumKm`、晨跑次数、每次跑步时间/里程/配速/合格状态。
   - 个人汇总与成绩接口 `/run/myInfoCrsRunInfo`、`/score/list` 的字段按原样展开；协议字段或加密方式可能随学校服务端更新而失效，登录/读取失败时页面会显示服务端返回的错误。
   - 登录只保存 token、学号和本机设备标识，不保存密码；模块没有开始、上传或结束跑步的接口。
-- **银通物联**：只保留二维码支付官方网页版；一卡通充值、电费缴纳、洗澡扫码改为复制 `s.c1ns.cn` 短链并打开微信，在微信搜索页面粘贴搜索。此前尝试的微信明文 Scheme 被小程序拒绝（noaccess），当前 App 不再使用。
+- **银通物联**：只保留二维码支付官方网页版；一卡通充值、电费缴纳、洗澡扫码改为复制 `s.c1ns.cn` 短链并打开微信，在微信搜索页面粘贴搜索。网页顶部提示「一卡通密码一般为身份证号后六位」。此前尝试的微信明文 Scheme 被小程序拒绝（noaccess），当前 App 不再使用。
 - **原生洗衣机**：参考 `pangguai-ios`，支持系统相机拍二维码后本地识别或手动输入机器码、最近洗衣机、套餐选择、下单、余额直接支付、支付宝/微信二维码与尝试直接拉起、支付状态查询、撤销未支付订单；V0.7.2 的「我的订单」也包含撤销按钮。洗衣机支付可能产生真实扣费，且接口变更或风控可能使流程失败。
 
 <details>
@@ -158,7 +162,7 @@
 
 ## 🛠️ 源码构建
 
-**前置环境**：JDK 17、Android SDK Platform 35、build-tools 35.0.0、Gradle 8.11.1、Kotlin 2.0.21；Android Studio 版本 `TODO：待补充`。当前仓库未提交 Gradle Wrapper，以下命令使用本机 Gradle 8.11.1。
+**前置环境**：JDK 17、Android SDK Platform 36、build-tools 35.0.0、Android Gradle Plugin 8.10.1、Gradle 8.11.1、Kotlin 2.0.21；Android Studio 版本 `TODO：待补充`。当前仓库未提交 Gradle Wrapper，以下命令使用本机 Gradle 8.11.1。
 
 ```bash
 git clone https://github.com/zhu-hgx/hezhi-campus-assistant.git
@@ -176,7 +180,7 @@ gradle assembleRelease
 - 依赖仓库在 `settings.gradle.kts` 中默认使用阿里云 Google / Maven 镜像，可自行换回 `google()` / `mavenCentral()`。
 - 本机是 arm64，而 SDK 的 `aapt2` 只有 x86_64；`gradle.properties` 设置了 `android.aapt2FromMavenOverride=/opt/android-sdk/custom-aapt2/aapt2`。普通 x86_64 开发机请删除该行。
 - release 当前使用调试密钥签名，便于个人安装和覆盖升级；公开分发前请替换为正式签名。
-- 单元测试目前 73 项，覆盖课表 OCR/版面解析、真实课表夹具、ML Kit 宽松周次、学期周与按周计算、教务直连协议与学期映射、学习通页面/JSON 解析、本地 JSON 持久化、Liquid Glass 底栏引擎、云运动协议和弹窗时间推算等；结果与历史证据在 `docs/evidence/`。
+- 单元测试目前 82 项，覆盖课表 OCR/版面解析、真实课表夹具、ML Kit 宽松周次、学期周与按周计算、教务直连协议与学期映射、学习通页面/JSON 解析、本地 JSON 持久化、Liquid Glass 底栏引擎、云运动协议、上课时间持久化、每课表作息和通知倒计时时段等；结果与历史证据在 `docs/evidence/`。
 - 构建完成后可在 Android Studio 中运行，或使用 `adb install -r app/build/outputs/apk/debug/app-debug.apk` 安装 Debug 包；Release 产物在 `app/build/outputs/apk/release/`。
 
 **模块与可替换项**
@@ -263,6 +267,7 @@ Liquid Glass 悬浮底栏参考 [Stringers Motion 的 Expo 样例](https://strin
 - `READ_SMS`：仅在你主动点击「扫描取件短信」并授权后，用于本地提取取件码；不开启也能通过平台账号同步取件信息。
 - 通知使用权：仅在你主动开启后，由 `CainiaoNotificationListenerService` 在本地识别通知栏取件码。
 - `POST_NOTIFICATIONS` / `SCHEDULE_EXACT_ALARM`：用于课程提醒、通知栏倒计时等本地提醒；可按需授权。
+- `POST_PROMOTED_NOTIFICATIONS`：Android 16+ 用于把上课时段（含课前、课间、下课后保留时段）的倒计时申请为系统实时活动（流体云/灵动岛）；不支持的系统和关闭开关时退回普通通知。
 - `RECEIVE_BOOT_COMPLETED`：用于开机后补排提醒和保活任务。
 - `allowBackup="false"`：应用不参与系统云备份；卸载/清除应用数据会删除本地保存的课表、登录态和设置。
 
@@ -311,6 +316,15 @@ Liquid Glass 悬浮底栏参考 [Stringers Motion 的 Expo 样例](https://strin
 <a id="changelog"></a>
 
 ## 📄 更新日志
+
+### V0.13.0
+
+- **Android 16 通知栏实时活动**：课表倒计时可在系统流体云 / 灵动岛常驻显示，按上午、下午、晚课分段，可自定义课前提前开始与最后一节后保留时间，并提供「测试上岛」入口；开启实时活动时会检查通知权限与系统实时活动权限，缺失时弹窗说明并可跳转系统授权，未授权时自动回退普通通知。
+- **每张课表独立作息**：每张课表分别保存上午/下午/晚课作息和每节上下课时间，切换课表自动套用；上课时间从课表左侧节次进入，时间使用上下滚轮选择。
+- **取件主页改版**：新增「快递 / 身份码」两个可左右滑动的页签；身份码页显示可切换的平台身份码卡片（拼多多 / 菜鸟驿站，默认拼多多），右上角提供「身份码/快递账号设置」入口，打开的设置页使用与其它二级页一致的圆形展开/收起动画。
+- **首次设置权限与后台**：第一页新增通知、实时活动、闹钟、后台运行（电池优化）、自启动、通知使用权和短信权限的跳转，并说明自启动用于手机重启后恢复提醒、组件刷新和后台任务。
+- **密码提示**：学号和统一身份认证密码页面提示密码需包含特殊符号、大小写字母和数字；一卡通网页顶部提示「一卡通密码一般为身份证号后六位」。
+- 单元测试目前 82 项。
 
 ### V0.12.0
 

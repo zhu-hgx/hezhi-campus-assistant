@@ -92,6 +92,7 @@ fun WeekScheduleGrid(
     periods: List<PeriodTime>,
     rule: PeriodRule,
     onCourseClick: (Course, Offset) -> Unit,
+    onPeriodClick: ((Offset) -> Unit)? = null,
     editable: Boolean = false,
     selectedBlankCell: Pair<Int, Int>? = null,
     onBlankCellClick: ((Int, Int, Offset) -> Unit)? = null,
@@ -139,8 +140,21 @@ fun WeekScheduleGrid(
                 Box(Modifier.width(timeWidth).height(m.totalHeight)) {
                     periods.sortedBy { it.period }.forEach { period ->
                         val top = m.tops[period.period] ?: 0.dp
+                        val handle = rememberOriginHandle()
                         Column(
-                            modifier = Modifier.offset(y = top).height(m.rowHeight),
+                            modifier = Modifier
+                                .offset(y = top)
+                                .height(m.rowHeight)
+                                .fillMaxWidth()
+                                .trackOrigin(handle)
+                                .clip(RoundedCornerShape(8.dp))
+                                .then(
+                                    if (onPeriodClick != null) {
+                                        Modifier.clickable { onPeriodClick(handle.center()) }
+                                    } else {
+                                        Modifier
+                                    }
+                                ),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
@@ -284,6 +298,7 @@ fun SingleDaySchedule(
     periods: List<PeriodTime>,
     rule: PeriodRule,
     onCourseClick: (Course, Offset) -> Unit,
+    onPeriodClick: ((Offset) -> Unit)? = null,
 ) {
     val occurrences = CourseSchedule.occurrences(courses, date, week, periods)
     val m = metrics(periods, rule)
@@ -319,8 +334,21 @@ fun SingleDaySchedule(
                 Box(Modifier.width(timeWidth).height(m.totalHeight)) {
                     periods.sortedBy { it.period }.forEach { period ->
                         val top = m.tops[period.period] ?: 0.dp
+                        val handle = rememberOriginHandle()
                         Column(
-                            modifier = Modifier.offset(y = top).height(m.rowHeight),
+                            modifier = Modifier
+                                .offset(y = top)
+                                .height(m.rowHeight)
+                                .fillMaxWidth()
+                                .trackOrigin(handle)
+                                .clip(RoundedCornerShape(8.dp))
+                                .then(
+                                    if (onPeriodClick != null) {
+                                        Modifier.clickable { onPeriodClick(handle.center()) }
+                                    } else {
+                                        Modifier
+                                    }
+                                ),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {

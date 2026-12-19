@@ -38,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,12 +47,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fengkao.timetable.ui.pickup.ExpressScreen
 import com.fengkao.timetable.ui.pickup.IdCodeScreen
 import com.fengkao.timetable.ui.pickup.IdCodeViewModel
 import com.fengkao.timetable.ui.pickup.PickupAccountScreen
-import com.fengkao.timetable.ui.pickup.PickupVmFactories
+import com.fengkao.timetable.ui.pickup.PickupIdCode
 import com.hezhi.assistant.ui.theme.AirBackground
 import com.hezhi.assistant.ui.theme.HezhiColors
 import com.hezhi.assistant.ui.theme.HezhiTheme
@@ -65,7 +65,7 @@ import kotlin.math.abs
  *
  * 承接 nigong-HAUTers 最新开源的快递能力：淘宝 / 拼多多 / 京东 / 顺丰 / 如意邻里
  * 五平台包裹与取件码聚合、短信与通知栏取件码识别、淘宝/拼多多实时身份码、
- * 10 分钟倒计时与全屏亮码。主页的「身份码取件」直接打开这里的「身份码」页。
+ * 10 分钟倒计时与全屏亮码。主页右上角的「身份码/快递账号设置」直接打开这里的「身份码」页。
  */
 class PickupCenterActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -102,11 +102,12 @@ class PickupCenterActivity : ComponentActivity() {
 }
 
 @Composable
-private fun PickupCenterScreen(
+internal fun PickupCenterScreen(
     initialTab: Int,
     onClose: () -> Unit,
 ) {
     val tabs = listOf("快递", "身份码", "快递账号")
+    val context = LocalContext.current
     val pagerState = rememberPagerState(
         initialPage = initialTab.coerceIn(0, tabs.lastIndex),
         pageCount = { tabs.size },
@@ -120,7 +121,7 @@ private fun PickupCenterScreen(
     } else {
         tween<Float>(durationMillis = 300, easing = LinearOutSlowInEasing)
     }
-    val idCodeVm: IdCodeViewModel = viewModel(factory = PickupVmFactories.main())
+    val idCodeVm: IdCodeViewModel = remember { PickupIdCode.get(context) }
     fun selectTab(index: Int) {
         scope.launch {
             pagerState.animateScrollToPage(index.coerceIn(0, tabs.lastIndex), animationSpec = tabSpec)

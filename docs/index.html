@@ -10,8 +10,8 @@
   <script>
     /* 所有可配置信息集中在这里；缺失的链接、群号、邮箱保持 TODO。 */
     const APP_CONFIG = {
-      version: "0.12.0",
-      apkSize: "约 59.5 MB",
+      version: "0.13.0",
+      apkSize: "约 59.6 MB",
       defaultTheme: "dark",
       repoUrl: "https://github.com/zhu-hgx/hezhi-campus-assistant",
       releasesUrl: "https://github.com/zhu-hgx/hezhi-campus-assistant/releases",
@@ -25,7 +25,7 @@
           name: "GitHub Releases",
           domain: "github.com",
           desc: "官方发布页 · 当前可用",
-          url: "https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.12.0/hezhi-assistant-0.12.0.apk",
+          url: "https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.13.0/hezhi-assistant-0.13.0.apk",
           available: true
         },
         {
@@ -33,7 +33,7 @@
           name: "CDN 主线",
           domain: "gh-proxy.com",
           desc: "国内加速线路 · 当前可用",
-          url: "https://gh-proxy.com/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.12.0/hezhi-assistant-0.12.0.apk",
+          url: "https://gh-proxy.com/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.13.0/hezhi-assistant-0.13.0.apk",
           available: true
         },
         {
@@ -41,7 +41,7 @@
           name: "亚太加速",
           domain: "gh-proxy.org",
           desc: "海外 / 亚太加速线路 · 当前可用",
-          url: "https://gh-proxy.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.12.0/hezhi-assistant-0.12.0.apk",
+          url: "https://gh-proxy.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.13.0/hezhi-assistant-0.13.0.apk",
           available: true
         },
         {
@@ -49,7 +49,7 @@
           name: "多线备用代理",
           domain: "ghproxy.vip",
           desc: "多线路备用 · 当前可用",
-          url: "https://ghproxy.vip/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.12.0/hezhi-assistant-0.12.0.apk",
+          url: "https://ghproxy.vip/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.13.0/hezhi-assistant-0.13.0.apk",
           available: true
         },
         {
@@ -57,36 +57,19 @@
           name: "国内备用节点",
           domain: "gh.h233.eu.org",
           desc: "国内备用节点 · 当前可用",
-          url: "https://gh.h233.eu.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.12.0/hezhi-assistant-0.12.0.apk",
+          url: "https://gh.h233.eu.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.13.0/hezhi-assistant-0.13.0.apk",
           available: true
         }
       ],
       changelog: [
         {
-          version: "0.12.0",
+          version: "0.13.0",
           items: [
-            "课表升级为多课表管理：筛选/排序、切换当前、重命名、删除确认和该课表网格编辑。",
-            "点空白格新建课程、点课程看详情；表单支持多个时间段、背景色、校区和来源标签。",
-            "导入课表每次新建独立课表，不合并、不替换已有课表；旧版课程自动迁移为当前课表。",
-            "启动后每天自动检查更新，发现新版本弹窗并打开官网下载页；关于页可手动检查。",
-            "隐私说明补充自动更新检查的只读网络访问说明。"
-          ]
-        },
-        {
-          version: "0.11.0",
-          items: [
-            "首次设置第二页改为输入学号和密码，直连学校统一身份认证获取课表。",
-            "课程操作页新增「学号密码获取课表」，并保留「网页登录获取课表」备用入口。",
-            "学号、密码与会话 Cookie 使用 Android Keystore 加密保存，会话失效可自动重新登录。",
-            "隐私说明与免责声明同步更新，升级后首次启动会重新确认。"
-          ]
-        },
-        {
-          version: "0.10.0",
-          items: [
-            "首次启动增加《隐私说明与免责声明》同意页。",
-            "首次设置新增桌面小组件步骤；设置页新增「添加桌面小组件」入口。",
-            "课表 2×2 / 4×2 小组件增加实时预览，适配 MIUI / HyperOS、ColorOS、OriginOS、MagicOS 等主流桌面。"
+            "Android 16 通知栏实时活动：课表倒计时可在流体云 / 灵动岛常驻显示，按上午、下午、晚课分段，可自定义课前提前开始和课后保留时间，自带「测试上岛」与权限引导。",
+            "每张课表独立保存作息和每节上下课时间，切换课表自动套用；上课时间从课表左侧节次进入，使用上下滚轮选择。",
+            "取件主页改版：新增「快递 / 身份码」左右滑动页签；身份码支持拼多多与菜鸟驿站切换（默认拼多多），右上角进入「身份码/快递账号设置」，打开和关闭使用与其它二级页一致的圆形展开/收起动画。",
+            "首次设置新增通知、实时活动、闹钟、后台运行（电池优化）、自启动、通知使用权和短信权限的授权跳转，并解释自启动用于重启后恢复提醒与后台任务；自启动入口适配主流品牌，找不到时会打开应用信息页并提示手动开启。",
+            "学号密码页提示学校统一身份认证密码需包含特殊符号、大小写字母和数字；一卡通网页顶部提示「一卡通密码一般为身份证号后六位」。"
           ]
         }
       ],
@@ -2042,14 +2025,14 @@
               <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
             </div>
             <h3>学号密码直连，凭据本机加密</h3>
-            <p>输入学号和统一身份认证密码读取教务课表，也保留官方网页登录备用；学号、密码与会话 Cookie 使用 Android Keystore 加密保存。</p>
+            <p>输入学号和统一身份认证密码读取教务课表，也保留官方网页登录备用；登录页提示密码复杂度要求，学号、密码与会话 Cookie 使用 Android Keystore 加密保存。</p>
           </article>
           <article class="feature-card">
             <div class="feature-icon">
               <svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg>
             </div>
             <h3>课表多来源读取与校正</h3>
-            <p>教务直连、网页读取、图片 OCR 导入和手动添加，支持按周过滤与课程校正。</p>
+            <p>教务直连、网页读取、图片 OCR 导入和手动添加，支持按周过滤与课程校正；每张课表可保存独立作息。</p>
           </article>
           <article class="feature-card">
             <div class="feature-icon">
@@ -2063,7 +2046,7 @@
               <svg class="icon" aria-hidden="true"><use href="#i-box"></use></svg>
             </div>
             <h3>五平台取件码与身份码</h3>
-            <p>淘宝菜鸟、拼多多、京东、顺丰、如意邻里聚合；身份码全屏亮码。</p>
+            <p>淘宝菜鸟、拼多多、京东、顺丰、如意邻里聚合；取件主页在「快递 / 身份码」间左右切换，身份码支持拼多多与菜鸟驿站切换，默认拼多多。</p>
           </article>
           <article class="feature-card">
             <div class="feature-icon">
@@ -2078,6 +2061,20 @@
             </div>
             <h3>首次启动，先读说明再继续</h3>
             <p>隐私说明与免责声明需完整阅读、滑到底部并同意后才能进入首次设置；说明内容更新后会重新展示。</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
+            </div>
+            <h3>Android 16 通知栏实时活动</h3>
+            <p>课表倒计时可上流体云 / 灵动岛，按上午、下午、晚课分段显示，可自定义课前提前开始与课后保留时间；带权限引导和「测试上岛」。</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
+            </div>
+            <h3>首次设置权限与后台</h3>
+            <p>通知、实时活动、闹钟、电池优化、自启动、通知使用权和短信权限可一键跳转；说明自启动在重启后恢复提醒与后台任务的作用。</p>
           </article>
         </div>
       </section>

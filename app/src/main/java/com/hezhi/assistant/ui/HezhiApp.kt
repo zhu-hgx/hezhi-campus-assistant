@@ -179,6 +179,13 @@ fun HezhiApp(viewModel: MainViewModel) {
     }
     val currentPosition = (pagerState.currentPage + pagerState.currentPageOffsetFraction)
         .coerceIn(0f, (pageCount - 1).toFloat())
+    // A tab tap/drag already moved the bar's lens to the target. While the pager
+    // catches up, keep that target authoritative instead of letting intermediate
+    // pager frames pull the lens back to the old page and replay the slide.
+    var tabSwitchTarget by remember { mutableStateOf<Int?>(null) }
+    var tabSwitchGeneration by remember { mutableIntStateOf(0) }
+    val barSelected = tabSwitchTarget ?: currentIndex
+    val barSelectedPosition = tabSwitchTarget?.toFloat() ?: currentPosition
     val lowDevice by viewModel.lowDeviceMode.collectAsState()
     val reduceMotion = lowDevice || !ValueAnimator.areAnimatorsEnabled()
     val settleSpec = if (reduceMotion) snap() else PageSettleSpec
@@ -186,13 +193,23 @@ fun HezhiApp(viewModel: MainViewModel) {
         val page = target.coerceIn(0, pageCount - 1)
         settleJob.job?.cancel()
         if (page != pagerState.currentPage || pagerState.currentPageOffsetFraction != 0f) {
+            val generation = tabSwitchGeneration + 1
+            tabSwitchGeneration = generation
+            tabSwitchTarget = page
             settleJob.job = scope.launch {
-                pagerState.animateScrollToPage(page = page, animationSpec = settleSpec)
+                try {
+                    pagerState.animateScrollToPage(page = page, animationSpec = settleSpec)
+                } finally {
+                    if (tabSwitchGeneration == generation) tabSwitchTarget = null
+                }
             }
+        } else {
+            tabSwitchTarget = null
         }
     }
     val message by viewModel.message.collectAsState()
     var timetableOverlayVisible by remember { mutableStateOf(false) }
+    var pickupOverlayVisible by remember { mutableStateOf(false) }
     val settingsOrigin = rememberOriginHandle()
     val settingsOverlayStack = remember { mutableStateListOf<SettingsOverlayEntry>() }
     val settingsClosing = remember { mutableStateListOf<Int>() }
@@ -229,7 +246,7 @@ fun HezhiApp(viewModel: MainViewModel) {
             // prevents Compose from disposing/recreating a page while switching tabs,
             // preserving each page's scroll, input and loaded state.
             beyondViewportPageCount = pageCount - 1,
-            userScrollEnabled = !reduceMotion && !timetableOverlayVisible,
+            userScrollEnabled = !reduceMotion && !timetableOverlayVisible && !pickupOverlayVisible,
             pageSpacing = 0.dp,
             key = { it },
             // Vertical drags stay with each page's own list. Only a clearly horizontal
@@ -249,11 +266,14 @@ fun HezhiApp(viewModel: MainViewModel) {
                     onOverlayVisibilityChange = { timetableOverlayVisible = it },
                 )
                 1 -> LearningScreen(viewModel)
-                2 -> PickupScreen()
+                2 -> PickupScreen(
+                    active = currentIndex == 2,
+                    onOverlayVisibilityChange = { pickupOverlayVisible = it },
+                )
                 else -> LifeScreen()
             }
         }
-        if (!timetableOverlayVisible) {
+        if (!timetableOverlayVisible && !pickupOverlayVisible) {
         Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -265,14 +285,15 @@ fun HezhiApp(viewModel: MainViewModel) {
         if (!reduceMotion) {
             LiquidGlassFloatingTabBar(
                 items = liquidGlassTabs,
-                selected = currentIndex,
-                selectedPosition = currentPosition,
+                selected = barSelected,
+                selectedPosition = barSelectedPosition,
+                followPagerPosition = tabSwitchTarget == null,
                 onSelect = openTab,
                 modifier = Modifier.weight(1f),
             )
         } else {
             GlassBottomBar(
-                selectedPosition = currentPosition,
+                selectedPosition = barSelectedPosition,
                 solid = lowDevice,
                 onSelect = openTab,
                 modifier = Modifier.weight(1f),
@@ -285,7 +306,7 @@ fun HezhiApp(viewModel: MainViewModel) {
             )
         }
         }
-        if (!timetableOverlayVisible && !message.isNullOrBlank()) {
+        if (!timetableOverlayVisible && !pickupOverlayVisible && !message.isNullOrBlank()) {
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)

@@ -7,7 +7,10 @@
     <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Android 16+ 实时活动（系统灵动岛/流体云）；不支持的系统会忽略 -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT" />
 
     <queries>
@@ -81,6 +84,7 @@
             <intent-filter>
                 <action android:name="com.hezhi.assistant.CLASS_REMIND_TICK" />
                 <action android:name="com.hezhi.assistant.CLASS_COUNTDOWN_TICK" />
+                <action android:name="com.hezhi.assistant.CLASS_TEST_END" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>

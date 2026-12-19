@@ -119,7 +119,7 @@ class ExpressViewModel constructor(
                         stations = emptyList(),
                         inTransit = emptyList(),
                         picked = emptyList(),
-                        error = "请先点击「身份码取件 → 快递账号」登录快递平台",
+                        error = "请先到「身份码/快递账号设置」登录快递平台",
                     )
                 }
             }
@@ -164,7 +164,7 @@ class ExpressViewModel constructor(
             it == Platform.SF || it == Platform.TAOBAO || it == Platform.PDD || it == Platform.RYLL
         }.toSet()
         if (loggedIn.isEmpty()) {
-            _ui.value = ExpressUiState(error = "请先点击「身份码取件 → 快递账号」登录顺丰/淘宝/拼多多/如意邻里")
+            _ui.value = ExpressUiState(error = "请先到「身份码/快递账号设置」登录顺丰/淘宝/拼多多/如意邻里")
             return
         }
         _ui.value = _ui.value.copy(loading = !silent, error = null, partialError = null, loggedInPlatforms = loggedIn, searchResult = null, searchDetail = null, searchCandidate = null, searchNotice = null)
@@ -193,7 +193,7 @@ class ExpressViewModel constructor(
                                 publishPartial()
                             } catch (e: com.fengkao.timetable.data.pickup.model.PlatformError.NeedRelogin) {
                                 sessionRepo.markNeedRelogin(platform)
-                                errors += "${platformLabel(platform)}登录已失效，请前往「身份码取件 → 快递账号」重新登录"
+                                errors += "${platformLabel(platform)}登录已失效，请前往「身份码/快递账号设置」重新登录"
                             } catch (e: com.fengkao.timetable.data.pickup.model.PlatformError.RateLimited) {
                                 rateLimitedPlatforms += platform
                                 errors += "${platformLabel(platform)}请求过于频繁，请稍后再试"
@@ -1122,7 +1122,7 @@ class ExpressViewModel constructor(
             ?: if (SF_WAYBILL_REGEX.matches(no)) Platform.SF else Platform.RYLL
         val cred = sessionRepo.credentials.value[plat] ?: run {
             _ui.value = _ui.value.copy(
-                searchNotice = "请先点击「身份码取件 → 快递账号」登录${platformLabel(plat)}",
+                searchNotice = "请先到「身份码/快递账号设置」登录${platformLabel(plat)}",
                 searchSuggestLogin = true,
             )
             return

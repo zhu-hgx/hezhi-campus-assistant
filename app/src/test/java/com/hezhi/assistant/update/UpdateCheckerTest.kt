@@ -10,12 +10,12 @@ import org.junit.Test
 class UpdateCheckerTest {
     private val manifest = """
         {
-          "versionCode": 41,
-          "versionName": "0.12.0",
-          "publishedAt": "2026-12-19",
+          "versionCode": 50,
+          "versionName": "0.13.0",
+          "publishedAt": "2026-12-20",
           "notes": ["新增多课表", " ", "自动检查更新"],
           "downloadPageUrl": "https://zhu-hgx.github.io/hezhi-campus-assistant/#download",
-          "apkUrl": "https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.12.0/hezhi-assistant-0.12.0.apk",
+          "apkUrl": "https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.13.0/hezhi-assistant-0.13.0.apk",
           "sha256": "abc123",
           "sizeBytes": 123456
         }
@@ -26,14 +26,14 @@ class UpdateCheckerTest {
         val info = UpdateChecker.parseManifest(manifest)
         assertNotNull(info)
         info!!
-        assertEquals(41, info.versionCode)
-        assertEquals("0.12.0", info.versionName)
+        assertEquals(50, info.versionCode)
+        assertEquals("0.13.0", info.versionName)
         assertEquals(listOf("新增多课表", "自动检查更新"), info.notes)
         assertEquals("https://zhu-hgx.github.io/hezhi-campus-assistant/#download", info.downloadPageUrl)
         assertEquals("abc123", info.sha256)
         assertEquals(123456L, info.sizeBytes)
-        assertEquals("2026-12-19", info.publishedAt)
-        assertTrue(info.apkUrl!!.endsWith("hezhi-assistant-0.12.0.apk"))
+        assertEquals("2026-12-20", info.publishedAt)
+        assertTrue(info.apkUrl!!.endsWith("hezhi-assistant-0.13.0.apk"))
     }
 
     @Test

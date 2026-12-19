@@ -96,7 +96,7 @@ fun PickupAccountScreen(vm: PickupAccountViewModel = viewModel(factory = PickupV
         }
     }
 
-    // 嵌入在平台中心的「身份码取件 → 快递账号」（外层已自带滚动与顶栏），此处直接输出内容列
+    // 嵌入在平台中心的「身份码/快递账号设置 → 快递账号」（外层已自带滚动与顶栏），此处直接输出内容列
     Column(
         Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp),

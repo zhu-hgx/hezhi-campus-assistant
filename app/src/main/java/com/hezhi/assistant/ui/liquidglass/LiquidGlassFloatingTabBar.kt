@@ -114,6 +114,7 @@ fun LiquidGlassFloatingTabBar(
     modifier: Modifier = Modifier,
     autoDemo: Boolean = false,
     selectedPosition: Float = selected.toFloat(),
+    followPagerPosition: Boolean = true,
 ) {
     require(items.size == 4) { "LiquidGlassFloatingTabBar currently expects four tabs" }
     val density = LocalDensity.current
@@ -181,8 +182,8 @@ fun LiquidGlassFloatingTabBar(
     // While the pager is dragged or settling, follow the continuous page position so the
     // selection capsule and tab tint move in step with the page transition instead of
     // jumping only when the page index changes.
-    LaunchedEffect(selectedPosition) {
-        if (!autoDemo && !engine.touching) {
+    LaunchedEffect(selectedPosition, followPagerPosition) {
+        if (!autoDemo && followPagerPosition && !engine.touching) {
             engine.track(selectedPosition)
             frameTick.intValue += 1
         }

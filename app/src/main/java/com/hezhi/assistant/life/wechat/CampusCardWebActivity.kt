@@ -26,12 +26,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +45,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.hezhi.assistant.diagnostics.DiagLog
 import com.hezhi.assistant.ui.GlassIconButton
 import com.hezhi.assistant.ui.theme.HezhiColors
+import com.hezhi.assistant.ui.theme.HezhiPageTokens
 import com.hezhi.assistant.ui.theme.HezhiTheme
 
 /**
@@ -188,6 +192,26 @@ private fun CampusCardWebScreen(
                 icon = Icons.Rounded.OpenInBrowser,
                 contentDescription = "在浏览器打开",
                 onClick = onOpenExternal,
+            )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(HezhiPageTokens.PrimaryButtonContainer)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Info,
+                contentDescription = null,
+                tint = HezhiPageTokens.PrimaryButton,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = "一卡通密码一般为身份证号后六位",
+                style = MaterialTheme.typography.labelMedium,
+                color = HezhiPageTokens.PrimaryButton,
             )
         }
         AndroidView(

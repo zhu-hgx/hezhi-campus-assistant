@@ -661,6 +661,7 @@ internal fun TimetableEditPage(
     onBack: () -> Unit,
     onCourseClick: (Course, Offset) -> Unit,
     onNewCourse: (CourseSlot, Offset) -> Unit,
+    onPeriodClick: (Offset) -> Unit,
 ) {
     val today = LocalDate.now()
     val startDate = parseIsoDate(timetable.semesterStart)
@@ -686,7 +687,7 @@ internal fun TimetableEditPage(
     ) {
         PageTopBar(
             title = timetable.name,
-            subtitle = "共 ${timetable.totalWeeks} 周 · 点击空白格添加课程",
+            subtitle = "共 ${timetable.totalWeeks} 周 · 点击空白格添加课程，点左侧节次设置上课时间",
             onBack = onBack,
         )
         Column(
@@ -730,6 +731,7 @@ internal fun TimetableEditPage(
                 showWeekend = showWeekend,
                 periods = orderedPeriods,
                 rule = rule,
+                onPeriodClick = onPeriodClick,
                 onCourseClick = { course, origin ->
                     selectedBlankCell = null
                     onCourseClick(course, origin)

@@ -122,6 +122,8 @@ data class Timetable(
     val source: String = CourseSources.MANUAL,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = createdAt,
+    /** 该课表自己的作息（PeriodTimes.encode 的 JSON）；为空时由旧版全局作息迁移。 */
+    val periodSchedule: String? = null,
     val courses: List<Course> = emptyList(),
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
@@ -133,6 +135,7 @@ data class Timetable(
         put("source", source)
         put("createdAt", createdAt)
         put("updatedAt", updatedAt)
+        put("periodSchedule", periodSchedule ?: JSONObject.NULL)
         put("courses", JSONArray().apply { courses.forEach { put(it.toJson()) } })
     }
 
@@ -158,6 +161,11 @@ data class Timetable(
                 source = o.optString("source", CourseSources.MANUAL),
                 createdAt = o.optLong("createdAt", System.currentTimeMillis()),
                 updatedAt = o.optLong("updatedAt", o.optLong("createdAt", System.currentTimeMillis())),
+                periodSchedule = if (o.isNull("periodSchedule")) {
+                    null
+                } else {
+                    o.optString("periodSchedule").takeIf { it.isNotBlank() }
+                },
                 courses = courses,
             )
         }

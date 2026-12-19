@@ -31,7 +31,7 @@ data class IdCodeUiState(
     val codes: Map<Platform, IdentityCode> = emptyMap(),
     /** 该平台身份码是真实拉取（true）还是未登录（false） */
     val isReal: Map<Platform, Boolean> = emptyMap(),
-    val selected: Platform = Platform.TAOBAO,
+    val selected: Platform = Platform.PDD,
     val loading: Boolean = false,
     /** 淘宝账号在菜鸟侧无档案（waybill-5026）→ 弹「激活菜鸟驿站」引导弹窗 */
     val needCainiaoActivate: Boolean = false,

@@ -1,5 +1,6 @@
 package com.hezhi.assistant.data
 
+import com.hezhi.assistant.timetable.PeriodTimes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -149,5 +150,42 @@ class LocalStoreTest {
         assertEquals(listOf(CourseSlot(3, 3, 4)), loadedFirst.courses.single().additionalSlots)
         assertEquals("blue", loadedFirst.courses.single().color)
         assertEquals(19, loadedFirst.totalWeeks)
+    }
+
+    @Test
+    fun persistsIndependentPeriodScheduleForEachTimetable() {
+        val dir = temp.newFolder("store-timetable-schedules")
+        val store = LocalStore(dir)
+        val defaultSchedule = PeriodTimes.encode(
+            PeriodTimes.defaultRule(),
+            PeriodTimes.defaults(),
+        )
+        val customRule = PeriodTimes.defaultRule().copy(firstHour = 8, firstMinute = 30)
+        val customSchedule = PeriodTimes.encode(customRule, PeriodTimes.generate(customRule))
+
+        store.saveTimetables(
+            listOf(
+                Timetable(
+                    id = "table-a",
+                    name = "A",
+                    isCurrent = true,
+                    periodSchedule = defaultSchedule,
+                ),
+                Timetable(
+                    id = "table-b",
+                    name = "B",
+                    periodSchedule = customSchedule,
+                ),
+            )
+        )
+
+        val loaded = LocalStore(dir).loadTimetables().associateBy { it.id }
+
+        assertEquals(defaultSchedule, loaded.getValue("table-a").periodSchedule)
+        assertEquals(customSchedule, loaded.getValue("table-b").periodSchedule)
+        assertEquals(
+            "08:30",
+            PeriodTimes.parse(loaded.getValue("table-b").periodSchedule).first().startText(),
+        )
     }
 }

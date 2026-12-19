@@ -390,7 +390,7 @@ fun ExpressScreen(
                             onClick = onOpenAccounts,
                             contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
                         ) {
-                            Text("去「身份码取件 → 快递账号」登录更多平台")
+                            Text("去「身份码/快递账号设置」登录更多平台")
                         }
                     }
                 }
@@ -614,12 +614,15 @@ fun ExpressScreen(
                     if (onOpenAccounts != null) {
                         Spacer(Modifier.height(10.dp))
                         TextButton(onClick = onOpenAccounts) {
-                            Text("去「身份码取件 → 快递账号」登录平台")
+                            Text("去「身份码/快递账号设置」登录平台")
                         }
                     }
                 }
 
-                else -> LazyColumn(contentPadding = PaddingValues(bottom = if (embedded) 116.dp else 24.dp)) {
+                else -> LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(bottom = if (embedded) 116.dp else 24.dp),
+                ) {
                     // 短信识别组（仅待取件分区）：无站点信息时归入「短信识别」组名
                     if (smsWaiting.isNotEmpty()) {
                         item(key = "header_${ui.tab.name}_sms") {

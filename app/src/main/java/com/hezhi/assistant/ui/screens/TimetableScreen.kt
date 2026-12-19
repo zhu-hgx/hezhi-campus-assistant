@@ -1,7 +1,13 @@
 package com.hezhi.assistant.ui.screens
 
+import android.Manifest
 import android.app.DatePickerDialog
+import android.app.NotificationManager
 import android.content.Intent
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -51,6 +57,7 @@ import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -80,10 +87,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.hezhi.assistant.MainViewModel
 
 import com.hezhi.assistant.academic.AcademicDefaults
@@ -123,11 +133,13 @@ import com.hezhi.assistant.ui.rememberOriginHandle
 import com.hezhi.assistant.ui.trackOrigin
 import com.hezhi.assistant.ui.TagChip
 import com.hezhi.assistant.ui.TodayCoursesCard
+import com.hezhi.assistant.ui.WheelTimePicker
 import com.hezhi.assistant.ui.coursePalette
 import com.hezhi.assistant.ui.theme.HezhiColors
 import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneOffset
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -162,6 +174,7 @@ private data class OverlayEntry(
 )
 
 private class PeriodEditorState(
+    val timetableId: String?,
     initial: List<PeriodTime>,
     initialRule: PeriodRule,
 ) {
@@ -181,6 +194,38 @@ private class PeriodEditorState(
         notice = null
     }
 }
+
+private enum class LiveActivityIssue {
+    Notifications,
+    LiveActivity,
+    Unsupported,
+}
+
+private fun detectLiveActivityIssue(context: Context): LiveActivityIssue? {
+    val notificationsAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled() &&
+        (Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED)
+    if (!notificationsAllowed) return LiveActivityIssue.Notifications
+    if (Build.VERSION.SDK_INT < 36) return LiveActivityIssue.Unsupported
+    val manager = context.getSystemService(NotificationManager::class.java)
+        ?: return LiveActivityIssue.Unsupported
+    return if (manager.canPostPromotedNotifications()) null else LiveActivityIssue.LiveActivity
+}
+
+private fun appNotificationSettingsIntent(context: Context): Intent =
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+
+private fun liveActivitySettingsIntent(context: Context, issue: LiveActivityIssue): Intent =
+    if (issue == LiveActivityIssue.LiveActivity && Build.VERSION.SDK_INT >= 36) {
+        Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+    } else {
+        appNotificationSettingsIntent(context)
+    }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -271,11 +316,31 @@ fun TimetableScreen(
     val remindEnabled by viewModel.classRemindEnabled.collectAsState()
     val remindMinutes by viewModel.classRemindMinutes.collectAsState()
     val countdownEnabled by viewModel.countdownEnabled.collectAsState()
+    var liveActivityIssue by remember { mutableStateOf<LiveActivityIssue?>(null) }
+    var lastSettingsIssue by remember { mutableStateOf<LiveActivityIssue?>(null) }
+    val tailMinutes by viewModel.classTailMinutes.collectAsState()
     val periodTimes by viewModel.periodTimes.collectAsState()
     val academicStatus by viewModel.academicStatus.collectAsState()
     val showWeekend by viewModel.showWeekend.collectAsState()
     val showEvening by viewModel.showEvening.collectAsState()
-    val periodRule = remember(periodTimes) { viewModel.periodRule() }
+    val periodRule by viewModel.periodRule.collectAsState()
+    fun openPeriodSettings(
+        origin: Offset,
+        timetableId: String?,
+        times: List<PeriodTime>,
+        rule: PeriodRule,
+    ) {
+        periodEditorState = PeriodEditorState(timetableId, times, rule)
+        pushOverlay(TimetableOverlay.Periods, origin)
+    }
+    fun openCurrentPeriodSettings(origin: Offset) {
+        openPeriodSettings(
+            origin = origin,
+            timetableId = timetables.firstOrNull { it.isCurrent }?.id,
+            times = periodTimes,
+            rule = periodRule,
+        )
+    }
     val visiblePeriodTimes = remember(periodTimes, showEvening) {
         if (showEvening) periodTimes else periodTimes.filter { it.period <= 8 }
     }
@@ -300,6 +365,34 @@ fun TimetableScreen(
         compareBy<Course> { it.weekday }.thenBy { it.startPeriod }.thenBy { it.name }
     )
     val context = LocalContext.current
+    val liveActivitySettingsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) {
+        if (countdownEnabled) {
+            // Returning from system settings: permissions may now be granted.
+            viewModel.setCountdownEnabled(true)
+            val remaining = detectLiveActivityIssue(context)
+            liveActivityIssue = if (remaining != null && remaining != lastSettingsIssue) {
+                remaining
+            } else {
+                null
+            }
+        }
+        lastSettingsIssue = null
+    }
+    fun openLiveActivitySettings(issue: LiveActivityIssue) {
+        lastSettingsIssue = issue
+        liveActivityIssue = null
+        runCatching {
+            liveActivitySettingsLauncher.launch(liveActivitySettingsIntent(context, issue))
+        }.onFailure {
+            runCatching {
+                liveActivitySettingsLauncher.launch(appNotificationSettingsIntent(context))
+            }.onFailure {
+                viewModel.showMessage("无法打开系统设置")
+            }
+        }
+    }
     val semesterStartRaw by viewModel.semesterStart.collectAsState()
     val semesterStart = remember(semesterStartRaw) {
         semesterStartRaw?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
@@ -417,7 +510,7 @@ fun TimetableScreen(
                     courses.isEmpty() && academicStatus.loggedIn ->
                         "「${currentTimetable.name}」暂无课程 · 点击右上角「+」获取课表"
                     courses.isEmpty() ->
-                        "「${currentTimetable.name}」暂无课程 · 点击右上角「+」导入或添加"
+                        "「${currentTimetable.name}」暂无课程 · 右上角「+」导入，或到课表管理添加"
                     else -> "「${currentTimetable.name}」· 已保存 ${courses.size} 门课程 · 第 $week 周"
                 },
                 actions = {
@@ -450,7 +543,7 @@ fun TimetableScreen(
                 EmptyStateCard(
                     icon = Icons.Rounded.CalendarMonth,
                     title = "还没有课程",
-                    message = "从右上角 + 导入课表或手动添加。每次导入都会新建独立课表，不改动已有课表。",
+                    message = "从右上角 + 导入课表；已有课表时可在「课表管理 → 编辑」点击空白格手动添加。每次导入都会新建独立课表。",
                 )
             }
         } else {
@@ -493,6 +586,7 @@ fun TimetableScreen(
                         courses = courses,
                         periods = visiblePeriodTimes,
                         rule = periodRule,
+                        onPeriodClick = { origin -> openCurrentPeriodSettings(origin) },
                         onCourseClick = { course, origin ->
                             openCourseDetail(course, origin)
                         },
@@ -507,6 +601,7 @@ fun TimetableScreen(
                         showWeekend = showWeekend,
                         periods = visiblePeriodTimes,
                         rule = periodRule,
+                        onPeriodClick = { origin -> openCurrentPeriodSettings(origin) },
                         onCourseClick = { course, origin ->
                             openCourseDetail(course, origin)
                         },
@@ -545,9 +640,6 @@ fun TimetableScreen(
                 when (page) {
                     TimetableOverlay.Menu -> CourseActionSheet(
                         onDismiss = { closeTopOverlay() },
-                        onAdd = { origin ->
-                            openNewCourseForCurrent(origin)
-                        },
                         onDirectSync = { origin ->
                             viewModel.clearAcademicDirectSyncState()
                             pushOverlay(TimetableOverlay.DirectSync, origin)
@@ -563,18 +655,20 @@ fun TimetableScreen(
                         },
                         onManage = { origin -> pushOverlay(TimetableOverlay.Manage, origin) },
                         onSemester = { origin -> pushOverlay(TimetableOverlay.Semester, origin) },
-                        onPeriods = { origin ->
-                            periodEditorState = PeriodEditorState(periodTimes, periodRule)
-                            pushOverlay(TimetableOverlay.Periods, origin)
-                        },
                         remind = remindEnabled,
                         remindMinutes = remindMinutes,
+                        tailMinutes = tailMinutes,
                         countdown = countdownEnabled,
                         showWeekend = showWeekend,
                         showEvening = showEvening,
                         onRemind = viewModel::setClassRemind,
                         onMinutes = viewModel::setRemindMinutes,
-                        onCountdown = viewModel::setCountdownEnabled,
+                        onTailMinutes = viewModel::setTailMinutes,
+                        onCountdown = { enabled ->
+                            viewModel.setCountdownEnabled(enabled)
+                            liveActivityIssue = if (enabled) detectLiveActivityIssue(context) else null
+                        },
+                        onTestIsland = { viewModel.testIslandNotification() },
                         onWeekend = { viewModel.setTimetableDisplay(it, showEvening) },
                         onEvening = { viewModel.setTimetableDisplay(showWeekend, it) },
                     )
@@ -584,7 +678,7 @@ fun TimetableScreen(
                             state = state,
                             onDismiss = { closeTopOverlay() },
                             onSave = { rule, times ->
-                                if (viewModel.setPeriodSchedule(rule, times) == null) closeTopOverlay()
+                                if (viewModel.setPeriodSchedule(state.timetableId, rule, times) == null) closeTopOverlay()
                             },
                             onEditPeriod = { periodNo, origin ->
                                 pushOverlay(TimetableOverlay.PeriodEdit(periodNo), origin)
@@ -616,22 +710,36 @@ fun TimetableScreen(
                         if (table == null) {
                             LaunchedEffect(page.timetableId) { closeTopOverlay() }
                         } else {
+                            val editSchedule = table.periodSchedule
+                            val editPeriods = remember(editSchedule, periodTimes) {
+                                if (editSchedule.isNullOrBlank()) periodTimes else PeriodTimes.parse(editSchedule)
+                            }
+                            val editRule = remember(editSchedule, periodRule) {
+                                if (editSchedule.isNullOrBlank()) periodRule else PeriodTimes.ruleOf(editSchedule)
+                            }
                             TimetableEditPage(
                                 timetable = table,
-                                periods = periodTimes,
-                                rule = periodRule,
+                                periods = editPeriods,
+                                rule = editRule,
                                 showWeekend = showWeekend,
                                 onBack = { closeTopOverlay() },
                                 onCourseClick = { course, origin -> openCourseDetail(course, origin) },
                                 onNewCourse = { slot, origin -> openNewCourseForm(table, slot, origin) },
+                                onPeriodClick = { origin ->
+                                    openPeriodSettings(origin, table.id, editPeriods, editRule)
+                                },
                             )
                         }
                     }
 
                     TimetableOverlay.CourseEditor -> courseEditor?.let { form ->
+                        val editorSchedule = timetables.firstOrNull { it.id == form.timetableId }?.periodSchedule
+                        val editorPeriods = remember(editorSchedule, periodTimes) {
+                            if (editorSchedule.isNullOrBlank()) periodTimes else PeriodTimes.parse(editorSchedule)
+                        }
                         CourseFormPage(
                             initial = form,
-                            periods = periodTimes,
+                            periods = editorPeriods,
                             onCancel = { closeTopOverlay() },
                             onDone = { newForm ->
                                 val error = viewModel.saveCourse(
@@ -736,9 +844,13 @@ fun TimetableScreen(
         val table = timetables.firstOrNull { it.id == detailTarget.timetableId }
         val course = table?.courses?.firstOrNull { it.id == detailTarget.courseId }
         if (table != null && course != null) {
+            val detailPeriods = remember(table.periodSchedule, periodTimes) {
+                val schedule = table.periodSchedule
+                if (schedule.isNullOrBlank()) periodTimes else PeriodTimes.parse(schedule)
+            }
             CourseDetailSheet(
                 course = course,
-                periods = periodTimes,
+                periods = detailPeriods,
                 onDismiss = { courseDetailTarget = null },
                 onEdit = { openCourseEdit(course, detailTarget.origin) },
                 onAdd = {
@@ -754,7 +866,64 @@ fun TimetableScreen(
         }
     }
 
+    liveActivityIssue?.let { issue ->
+        LiveActivityPermissionDialog(
+            issue = issue,
+            onDismiss = { liveActivityIssue = null },
+            onOpenSettings = { openLiveActivitySettings(issue) },
+        )
     }
+
+    }
+}
+
+@Composable
+private fun LiveActivityPermissionDialog(
+    issue: LiveActivityIssue,
+    onDismiss: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val unsupported = issue == LiveActivityIssue.Unsupported
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                when (issue) {
+                    LiveActivityIssue.Notifications -> "需要通知权限"
+                    LiveActivityIssue.LiveActivity -> "需要开启实时活动"
+                    LiveActivityIssue.Unsupported -> "系统暂不支持实时活动"
+                }
+            )
+        },
+        text = {
+            Text(
+                when (issue) {
+                    LiveActivityIssue.Notifications ->
+                        "开启通知栏实时活动需要先允许合职助手发送通知，否则系统无法显示任何通知。"
+                    LiveActivityIssue.LiveActivity ->
+                        "系统还没有允许合职助手显示实时活动（流体云/灵动岛）。开启后才能上岛；未开启时会退回普通通知栏。"
+                    LiveActivityIssue.Unsupported ->
+                        "当前系统低于 Android 16，无法显示流体云/灵动岛实时活动，会继续使用普通通知栏提醒。"
+                }
+            )
+        },
+        confirmButton = {
+            if (unsupported) {
+                TextButton(onClick = onDismiss) { Text("知道了") }
+            } else {
+                TextButton(onClick = onOpenSettings) { Text("去开启") }
+            }
+        },
+        dismissButton = if (unsupported) {
+            null
+        } else {
+            {
+                TextButton(onClick = onDismiss) {
+                    Text("取消", color = HezhiColors.Titanium)
+                }
+            }
+        },
+    )
 }
 
 @Composable
@@ -780,22 +949,23 @@ private fun ConfirmOverlayContent(
 @Composable
 private fun CourseActionSheet(
     onDismiss: () -> Unit,
-    onAdd: (Offset) -> Unit,
     onDirectSync: (Offset) -> Unit,
     onSync: (Offset) -> Unit,
     onImport: (Offset) -> Unit,
     onSample: (Offset) -> Unit,
     onManage: (Offset) -> Unit,
     onSemester: (Offset) -> Unit,
-    onPeriods: (Offset) -> Unit,
     remind: Boolean,
     remindMinutes: Int,
+    tailMinutes: Int,
     countdown: Boolean,
     showWeekend: Boolean,
     showEvening: Boolean,
     onRemind: (Boolean) -> Unit,
     onMinutes: (Int) -> Unit,
+    onTailMinutes: (Int) -> Unit,
     onCountdown: (Boolean) -> Unit,
+    onTestIsland: (Offset) -> Unit,
     onWeekend: (Boolean) -> Unit,
     onEvening: (Boolean) -> Unit,
 ) {
@@ -805,7 +975,6 @@ private fun CourseActionSheet(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text("课程", style = MaterialTheme.typography.labelMedium, color = HezhiColors.Titanium)
-        ActionRow("添加课程", "在当前课表中手动添加课程", onAdd)
         ActionRow("学号密码获取课表", "直接登录学校系统；每次成功读取都新建独立课表", onDirectSync)
         ActionRow("网页登录获取课表", "打开学校统一身份认证页面；每次成功读取都新建独立课表（备用）", onSync)
         Column(
@@ -823,16 +992,76 @@ private fun CourseActionSheet(
         ActionRow("课表管理", "管理多张课表、切换当前课表、编辑课程", onManage)
         Text("课表", style = MaterialTheme.typography.labelMedium, color = HezhiColors.Titanium)
         ActionRow("修改开学日期", "设置当前课表的开学日期，用来计算第几周", onSemester)
-        ActionRow("上课时间", "设置每节上下课时间和课间", onPeriods)
-        SwitchRow("课前上课提醒", "提前 $remindMinutes 分钟，范围 5–60", remind, onRemind)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(5, 15, 30).forEach { minutes ->
-                TagChip("$minutes 分钟", remindMinutes == minutes, onClick = { onMinutes(minutes) })
-            }
-        }
-        SwitchRow("通知栏常驻倒计时", "静默显示正在上课或距下节课", countdown, onCountdown)
+        SwitchRow("课前上课提醒", "提前 $remindMinutes 分钟发出提醒", remind, onRemind)
+        MinuteInputRow(
+            title = "课前提前量",
+            value = remindMinutes,
+            range = 1..180,
+            onChange = onMinutes,
+        )
+        Text(
+            text = "课前提醒和通知栏实时活动共用这个提前量。",
+            style = MaterialTheme.typography.bodySmall,
+            color = HezhiColors.Titanium2,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
+        SwitchRow(
+            "通知栏实时活动",
+            "课前 $remindMinutes 分钟开始，本时段下课后保留 $tailMinutes 分钟",
+            countdown,
+            onCountdown,
+        )
+        MinuteInputRow(
+            title = "下课后继续显示",
+            value = tailMinutes,
+            range = 0..180,
+            onChange = onTailMinutes,
+        )
+        ActionRow("测试上岛", "发送 60 秒测试通知，检查状态栏、流体云或灵动岛是否显示", onTestIsland)
         SwitchRow("显示周末", "周课表显示周六、周日", showWeekend, onWeekend)
         SwitchRow("显示晚课", "显示第 9–10 节", showEvening, onEvening)
+    }
+}
+
+@Composable
+private fun MinuteInputRow(
+    title: String,
+    value: Int,
+    range: IntRange,
+    onChange: (Int) -> Unit,
+) {
+    var text by remember { mutableStateOf(value.toString()) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = HezhiColors.Ink)
+            Text(
+                "范围 ${range.first}–${range.last} 分钟",
+                style = MaterialTheme.typography.bodySmall,
+                color = HezhiColors.Titanium,
+            )
+        }
+        Box(modifier = Modifier.width(96.dp)) {
+            HezhiTextField(
+                value = text,
+                onValueChange = { raw ->
+                    val digits = raw.filter { it.isDigit() }.take(3)
+                    text = digits
+                    digits.toIntOrNull()?.let { onChange(it.coerceIn(range.first, range.last)) }
+                },
+                label = "分钟",
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Done,
+                ),
+            )
+        }
     }
 }
 
@@ -966,9 +1195,16 @@ private fun PeriodEditDialogContent(
     onClose: () -> Unit,
 ) {
     val current = state.draft.firstOrNull { it.period == periodNo } ?: return
-    var startText by remember(periodNo) { mutableStateOf(current.startText()) }
-    var endText by remember(periodNo) { mutableStateOf(current.endText()) }
-    var lastEdited by remember(periodNo) { mutableStateOf("start") }
+    var startTime by remember(periodNo) { mutableStateOf(current.start()) }
+    var endTime by remember(periodNo) { mutableStateOf(current.end()) }
+    fun setStart(next: LocalTime) {
+        startTime = next
+        endTime = next.plusMinutes(state.rule.lessonMinutes.toLong())
+    }
+    fun setEnd(next: LocalTime) {
+        endTime = next
+        startTime = next.minusMinutes(state.rule.lessonMinutes.toLong())
+    }
     RevealDialogScaffold(
         title = "修改第 $periodNo 节",
         onClose = {
@@ -976,22 +1212,27 @@ private fun PeriodEditDialogContent(
             onClose()
         },
     ) {
-        HezhiTextField(startText, {
-            startText = it
-            lastEdited = "start"
-            runCatching { java.time.LocalTime.parse(it.trim()) }.getOrNull()?.let { start ->
-                val end = start.plusMinutes(state.rule.lessonMinutes.toLong())
-                endText = "%02d:%02d".format(end.hour, end.minute)
-            }
-        }, label = "开始 HH:mm")
-        HezhiTextField(endText, {
-            endText = it
-            lastEdited = "end"
-            runCatching { java.time.LocalTime.parse(it.trim()) }.getOrNull()?.let { end ->
-                val start = end.minusMinutes(state.rule.lessonMinutes.toLong())
-                startText = "%02d:%02d".format(start.hour, start.minute)
-            }
-        }, label = "结束 HH:mm")
+        Text("开始", style = MaterialTheme.typography.labelMedium, color = HezhiColors.Titanium)
+        WheelTimePicker(
+            hour = startTime.hour,
+            minute = startTime.minute,
+            onHourChange = { setStart(startTime.withHour(it)) },
+            onMinuteChange = { setStart(startTime.withMinute(it)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text("结束", style = MaterialTheme.typography.labelMedium, color = HezhiColors.Titanium)
+        WheelTimePicker(
+            hour = endTime.hour,
+            minute = endTime.minute,
+            onHourChange = { setEnd(endTime.withHour(it)) },
+            onMinuteChange = { setEnd(endTime.withMinute(it)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            "修改开始或结束会自动按单节 ${state.rule.lessonMinutes} 分钟同步另一端。",
+            style = MaterialTheme.typography.bodySmall,
+            color = HezhiColors.Titanium2,
+        )
         state.error?.let { Text(it, color = HezhiColors.Ember, style = MaterialTheme.typography.bodySmall) }
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1002,23 +1243,17 @@ private fun PeriodEditDialogContent(
                 onClose()
             }) { Text("取消", color = HezhiColors.Titanium) }
             TextButton(onClick = {
-                val start = runCatching { java.time.LocalTime.parse(startText.trim()) }.getOrNull()
-                val end = runCatching { java.time.LocalTime.parse(endText.trim()) }.getOrNull()
-                if (start == null || end == null || !end.isAfter(start)) {
-                    state.error = "时间格式应为 HH:mm，且下课要晚于上课"
+                if (!endTime.isAfter(startTime)) {
+                    state.error = "下课要晚于上课"
                     return@TextButton
                 }
-                val next = if (lastEdited == "start") {
-                    PeriodTimes.adjustStart(state.rule, state.draft, periodNo, start)
-                } else {
-                    PeriodTimes.adjustEnd(state.rule, state.draft, periodNo, end)
-                }
+                val next = PeriodTimes.adjustStart(state.rule, state.draft, periodNo, startTime)
                 val nextError = PeriodTimes.validate(next)
                 if (nextError != null) {
                     state.error = nextError
                     return@TextButton
                 }
-                val newStart = next.firstOrNull { it.period == periodNo }?.start() ?: start
+                val newStart = next.firstOrNull { it.period == periodNo }?.start() ?: startTime
                 state.rule = when (periodNo) {
                     1 -> state.rule.copy(firstHour = newStart.hour, firstMinute = newStart.minute)
                     state.rule.morningCount + 1 -> state.rule.copy(afternoonHour = newStart.hour, afternoonMinute = newStart.minute)
@@ -1036,16 +1271,60 @@ private fun PeriodEditDialogContent(
 
 @Composable
 private fun RuleTimeField(label: String, hour: Int, minute: Int, onChanged: (Int, Int) -> Unit, modifier: Modifier = Modifier) {
-    var text by remember(hour, minute) { mutableStateOf("%02d:%02d".format(hour, minute)) }
+    var editing by remember { mutableStateOf(false) }
+    var draftHour by remember(hour, minute) { mutableStateOf(hour) }
+    var draftMinute by remember(hour, minute) { mutableStateOf(minute) }
     Column(modifier = modifier) {
-        HezhiTextField(
-            value = text,
-            onValueChange = {
-                text = it
-                val parsed = runCatching { java.time.LocalTime.parse(it.trim()) }.getOrNull()
-                if (parsed != null) onChanged(parsed.hour, parsed.minute)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = HezhiColors.Titanium)
+        Spacer(Modifier.height(4.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color.White)
+                .border(1.dp, HezhiColors.Hairline, RoundedCornerShape(12.dp))
+                .clickable {
+                    draftHour = hour
+                    draftMinute = minute
+                    editing = true
+                }
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "%02d:%02d".format(hour, minute),
+                style = MaterialTheme.typography.titleMedium,
+                color = HezhiColors.Ink,
+                modifier = Modifier.weight(1f),
+            )
+            Text("选择", style = MaterialTheme.typography.labelSmall, color = HezhiPageTokens.PrimaryButton)
+        }
+    }
+    if (editing) {
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text(label) },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    WheelTimePicker(
+                        hour = draftHour,
+                        minute = draftMinute,
+                        onHourChange = { draftHour = it },
+                        onMinuteChange = { draftMinute = it },
+                    )
+                }
             },
-            label = label,
+            confirmButton = {
+                TextButton(onClick = {
+                    onChanged(draftHour, draftMinute)
+                    editing = false
+                }) { Text("确定") }
+            },
+            dismissButton = {
+                TextButton(onClick = { editing = false }) {
+                    Text("取消", color = HezhiColors.Titanium)
+                }
+            },
         )
     }
 }

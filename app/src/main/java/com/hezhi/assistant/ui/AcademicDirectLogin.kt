@@ -61,6 +61,12 @@ fun AcademicDirectLoginCard(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             modifier = Modifier.fillMaxWidth(),
         )
+        Spacer(Modifier.height(7.dp))
+        Text(
+            text = "提示：学校统一身份认证密码需同时包含特殊符号、大写字母、小写字母和数字。",
+            style = MaterialTheme.typography.bodySmall,
+            color = HezhiColors.Titanium,
+        )
         Spacer(Modifier.height(8.dp))
         Text(
             text = helperText,
