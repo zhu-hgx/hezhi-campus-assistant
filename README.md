@@ -6,7 +6,7 @@
 
 **把合职的每一天，装进这一个 App**
 
-面向合肥职业技术学院的非官方 Android 校园助手。当前版本 `0.14.0`，包名 `com.hezhi.assistant`；原生 Kotlin + Jetpack Compose，四个底部 Tab（课程表 / 学习 / 取件 / 生活）；本地优先、不设自建后端，采用 MIT 协议。快递平台中心承自 [nigong-HAUTers](https://github.com/zzhouse666/nigong-HAUTers)（MIT），项目与学校及各平台均无隶属关系。
+面向合肥职业技术学院的非官方 Android 校园助手。当前版本 `0.14.1`，包名 `com.hezhi.assistant`；原生 Kotlin + Jetpack Compose，四个底部 Tab（课程表 / 学习 / 取件 / 生活）；本地优先、不设自建后端，采用 MIT 协议。快递平台中心承自 [nigong-HAUTers](https://github.com/zzhouse666/nigong-HAUTers)（MIT），项目与学校及各平台均无隶属关系。
 
 [![最新版本](https://img.shields.io/github/v/release/zhu-hgx/hezhi-campus-assistant?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=174B8E)](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest)
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white)](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest)
@@ -28,11 +28,11 @@
 
 | 渠道 | 适用网络 | 下载链接 |
 | --- | --- | --- |
-| **GitHub Releases（官方直连）** | 可访问 GitHub 的网络 | [最新版本 v0.14.0](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest) · [全部历史版本](https://github.com/zhu-hgx/hezhi-campus-assistant/releases) |
-| **CDN 主线（gh-proxy.com）** | 国内优先线路 | [下载 v0.14.0 APK](https://gh-proxy.com/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.0/hezhi-assistant-0.14.0.apk) |
-| **亚太加速（gh-proxy.org）** | 海外 / 亚太加速线路 | [下载 v0.14.0 APK](https://gh-proxy.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.0/hezhi-assistant-0.14.0.apk) |
-| **多线备用代理（ghproxy.vip）** | 多线路备用 | [下载 v0.14.0 APK](https://ghproxy.vip/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.0/hezhi-assistant-0.14.0.apk) |
-| **国内备用节点（gh.h233.eu.org）** | 国内备用节点 | [下载 v0.14.0 APK](https://gh.h233.eu.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.0/hezhi-assistant-0.14.0.apk) |
+| **GitHub Releases（官方直连）** | 可访问 GitHub 的网络 | [最新版本 v0.14.1](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest) · [全部历史版本](https://github.com/zhu-hgx/hezhi-campus-assistant/releases) |
+| **CDN 主线（gh-proxy.com）** | 国内优先线路 | [下载 v0.14.1 APK](https://gh-proxy.com/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.1/hezhi-assistant-0.14.1.apk) |
+| **亚太加速（gh-proxy.org）** | 海外 / 亚太加速线路 | [下载 v0.14.1 APK](https://gh-proxy.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.1/hezhi-assistant-0.14.1.apk) |
+| **多线备用代理（ghproxy.vip）** | 多线路备用 | [下载 v0.14.1 APK](https://ghproxy.vip/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.1/hezhi-assistant-0.14.1.apk) |
+| **国内备用节点（gh.h233.eu.org）** | 国内备用节点 | [下载 v0.14.1 APK](https://gh.h233.eu.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.1/hezhi-assistant-0.14.1.apk) |
 
 > 加速线路为第三方公共 GitHub 代理，线路可能随网络环境变化而失效，无法访问时请切换其他线路或使用官方直连。在微信 / QQ 内打开时，请改用系统浏览器下载。当前 Release 使用本机调试密钥签名，便于个人安装和覆盖升级；公开发布前请换成正式签名。主仓库 `dist/` 仅保留最新版，历史 APK 与源码包存放在 Releases。
 
@@ -132,16 +132,17 @@
 <details>
 <summary><b>生活模块的边界与待验证项</b></summary>
 
-- 本工作副本没有真实胖乖生活、云运动、银通或洗衣机账号/设备，线上结果均未在真机验证。
+- 本工作副本没有真实胖乖生活、云运动账号/设备和洗衣机；银通付款码接口已用真实账号测试，但本机未做完整真机付款码展示/刷新回归。
 - 胖乖饮水只支持最近使用的饮水类设备（`categoryCode=5`）；JUWP 没有绑定/添加新设备的接口，仍需先在官方 App 扫码用一次。淋浴功能按用户要求未实现。
 - 洗衣机的支付宝/微信二维码、拉起支付和订单撤销未在真机验证；撤销只针对未支付订单。
 - 云运动使用社区 3.6.x 协议参数（`version=3.6.6`、固定 SM4 信封）；若学校升级版本或更换登录路由，可能登录失败或字段缺失。
-- 银通只保留二维码支付网页版，其他页面尚未适配；H5 登录/支付仍需真机验证，支付前请核对官方页面。
+- 银通物联原生付款码登录与取码通过官方接口；一卡通充值、电费、洗澡仍通过微信短链。接口或风控变更时可能失败，支付前请核对官方页面。
 
 </details>
 
 ### 🧰 其他工具
 
+- **更多入口**：右下角圆钮 →「更多」中提供「官网」和「一键加群」按钮，点击立即跳转到系统浏览器 / 抖音；同页也可进入「设置」和「关于 / 说明」。
 - **自动检查更新**：进入主界面后每天最多自动读取一次项目 GitHub Pages 上的公开 `update.json`（`https://zhu-hgx.github.io/hezhi-campus-assistant/update.json`），按 `versionCode` 判断是否有新版本；请求不携带账号、课程、会话或设备标识。发现新版本会弹窗展示更新说明，确认后打开官网下载页，由你选择线路下载 APK 并交给系统安装器确认；不会自动下载或静默安装。也可以在右下角圆钮 →「关于 / 说明」中手动检查。
 - **桌面小组件**：首次设置和设置页都提供添加课表 2×2 / 4×2 小组件的入口，带实时预览；使用系统原生添加，并针对 MIUI / HyperOS、ColorOS、OriginOS / Funtouch OS、MagicOS、HarmonyOS / EMUI、One UI 等桌面准备对应的权限或手动添加指引。
 - **一键诊断**：任意页右上角 `i` →「关于」→「一键诊断」，收集应用版本/versionCode、设备与 Android 版本、系统 WebView 提供方版本、各模块登录态和网络可达性。
@@ -319,6 +320,11 @@ Liquid Glass 悬浮底栏参考 [Stringers Motion 的 Expo 样例](https://strin
 <a id="changelog"></a>
 
 ## 📄 更新日志
+
+### V0.14.1
+
+- 「更多」菜单新增「官网」和「一键加群」两个入口，点击立即跳转到合职助手官网或抖音交流群。
+- 单元测试目前 86 项。
 
 ### V0.14.0
 

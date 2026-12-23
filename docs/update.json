@@ -1,16 +1,14 @@
 {
-  "versionCode": 55,
-  "versionName": "0.14.0",
+  "versionCode": 56,
+  "versionName": "0.14.1",
   "publishedAt": "2026-12-23",
   "notes": [
-    "新增学习通新待办通知：在「学习」页打开开关后，系统约每 30 分钟定时检查，首次只建立基线，之后仅对新增的作业、考试、签到或通知生成本地通知；需要通知权限，系统省电或自启动限制可能延后。",
-    "新增取件码本地通知：通知使用权开启后，识别到快递通知里的新取件码，会额外生成一条本应用的取件码提醒；重复通知不会重复提醒。",
-    "通知栏实时活动修复：连堂课两节之间显示「课间休息」并倒计时到下一节；展开卡片标题加入教室和老师；状态胶囊显示剩余分钟；开启时检查通知、实时活动、精确闹钟和电池优化权限。",
-    "银通物联二维码支付改为 App 内原生付款码：输入学工号和一卡通密码登录后出示付款码并每 30 秒刷新；密码不保存，token、学工号和姓名加密保存。",
-    "隐私说明同步更新：补充学习通定时检查、通知权限和取件码本地提醒的说明；升级后首次启动会重新展示隐私说明。"
+    "「更多」菜单新增「官网」和「一键加群」两个入口，点击立即跳转到合职助手官网或抖音交流群。",
+    "本版本继续包含 0.14.0 的学习通新待办本地通知、取件码本地通知、通知栏实时活动修复和银通物联原生付款码。",
+    "0.14.0 起隐私说明已补充本地定时检查、通知权限与取件码通知说明；升级后首次打开会重新确认。学习通通知默认关闭，需要到「学习」页手动打开。"
   ],
   "downloadPageUrl": "https://zhu-hgx.github.io/hezhi-campus-assistant/#download",
-  "apkUrl": "https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.0/hezhi-assistant-0.14.0.apk",
-  "sha256": "d59a4f0cc00ca3f7f4dd8c408094a0c1926c6d12909e9e85aabf98aa8f5dc00d",
+  "apkUrl": "https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.1/hezhi-assistant-0.14.1.apk",
+  "sha256": "3b3524dec7f5df6c077bef7358915c7a7215411dde4089ec40705cb45085878f",
   "sizeBytes": 62499575
 }

@@ -1,2 +1,2 @@
-d59a4f0cc00ca3f7f4dd8c408094a0c1926c6d12909e9e85aabf98aa8f5dc00d  hezhi-assistant-0.14.0.apk
-dbd014d0790e7d52d5f18d7468fd0202ab15a9be732ff217bcb904e14974c556  hezhi-assistant-0.14.0-source.zip
+3b3524dec7f5df6c077bef7358915c7a7215411dde4089ec40705cb45085878f  hezhi-assistant-0.14.1.apk
+9ae37de518ee85f06cc9adfeb0c845cf384d47d297b4691079af64e4108f8507  hezhi-assistant-0.14.1-source.zip

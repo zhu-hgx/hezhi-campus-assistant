@@ -1,6 +1,10 @@
 package com.hezhi.assistant.ui
 
 import android.animation.ValueAnimator
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -66,11 +70,13 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hezhi.assistant.MainViewModel
+import com.hezhi.assistant.OfficialLinks
 import com.hezhi.assistant.ui.screens.LifeScreen
 import com.hezhi.assistant.ui.screens.LearningScreen
 import com.hezhi.assistant.ui.screens.PickupScreen
@@ -508,13 +514,31 @@ private fun SettingsMenuSheet(
     onOpenSettings: (Offset) -> Unit,
     onOpenAbout: (Offset) -> Unit,
 ) {
+    val context = LocalContext.current
     RevealPageScaffold(
         title = "更多",
         onClose = onDismiss,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        MenuRow("官网", "立即打开合职助手官网与下载页") {
+            openExternalLink(context, OfficialLinks.WEBSITE)
+        }
+        MenuRow("一键加群", "立即打开抖音交流群") {
+            openExternalLink(context, OfficialLinks.DOUYIN_GROUP)
+        }
         MenuRow("设置", "低设备模式、小组件与自检诊断", onOpenSettings)
         MenuRow("关于 / 说明", "功能说明与数据保存方式", onOpenAbout)
+    }
+}
+
+private fun openExternalLink(context: Context, url: String) {
+    runCatching {
+        context.startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }.onFailure {
+        Toast.makeText(context, "无法打开链接", Toast.LENGTH_SHORT).show()
     }
 }
 
