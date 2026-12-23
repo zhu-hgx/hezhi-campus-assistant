@@ -27,8 +27,10 @@ import com.hezhi.assistant.diagnostics.DiagLog
 import com.hezhi.assistant.diagnostics.DiagnosticReport
 import com.hezhi.assistant.learning.ChaoxingApi
 import com.hezhi.assistant.learning.DemoLearning
+import com.hezhi.assistant.learning.LearningNotificationPrefs
 import com.hezhi.assistant.learning.SessionStore
 import com.hezhi.assistant.learning.filterLocalReadNotices
+import com.hezhi.assistant.notify.LearningNotificationScheduler
 import com.hezhi.assistant.selftest.SelfTestReport
 import com.hezhi.assistant.selftest.SelfTestRunner
 import com.hezhi.assistant.timetable.TimetableImportOutcome
@@ -66,7 +68,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         const val KEY_SEMESTER_START = "semester_start"
         const val KEY_SHOW_WEEKEND = "timetable_show_weekend"
         const val KEY_SHOW_EVENING = "timetable_show_evening"
-        const val KEY_LEARNING_READ_NOTICES = "learning_read_notice_tasks"
         const val KEY_LOW_DEVICE = "low_device_mode"
         const val KEY_REMIND = "class_remind_enabled"
         const val KEY_REMIND_MINUTES = "class_remind_minutes"
@@ -218,6 +219,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _learningMessage = MutableStateFlow<String?>(null)
     val learningMessage: StateFlow<String?> = _learningMessage.asStateFlow()
+    private val _learningNotify = MutableStateFlow(
+        store.loadSetting(LearningNotificationPrefs.KEY_ENABLED) == "1",
+    )
+    val learningNotifyEnabled: StateFlow<Boolean> = _learningNotify.asStateFlow()
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
@@ -1044,6 +1049,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 _learningTasks.value = filterReadNotices(fetched.tasks)
                 _learningWarnings.value = fetched.warnings
                 _learningMessage.value = "登录成功，已同步 ${_learningTasks.value.size} 项待办"
+                rememberLearningSnapshot()
             } catch (e: Exception) {
                 _learningError.value = "登录或同步失败：${e.message ?: "未知错误"}"
                 DiagLog.record("学习通", _learningError.value.orEmpty())
@@ -1069,6 +1075,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _learningError.value = null
         _learningWarnings.value = emptyList()
         _learningMessage.value = "已进入本地演示模式（非真实学习通数据）"
+        LearningNotificationScheduler.cancel(context)
     }
 
     fun refreshTodos() {
@@ -1096,6 +1103,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         _learningTasks.value = filterReadNotices(fetched.tasks)
                         _learningWarnings.value = fetched.warnings
                         _learningMessage.value = "已刷新，共 ${_learningTasks.value.size} 项待办"
+                        rememberLearningSnapshot()
                     } catch (e: Exception) {
                         _learningError.value = "刷新失败：${e.message ?: "未知错误"}"
                         DiagLog.record("学习通", _learningError.value.orEmpty())
@@ -1128,6 +1136,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 _learningTasks.value = filterReadNotices(fetched.tasks)
                 _learningWarnings.value = fetched.warnings
                 _learningMessage.value = "网页登录成功，已同步 ${_learningTasks.value.size} 项待办"
+                rememberLearningSnapshot()
             } catch (e: Exception) {
                 _learningError.value = "网页登录后的同步失败：${e.message ?: "未知错误"}"
             } finally {
@@ -1146,7 +1155,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _learningError.value = null
         _learningWarnings.value = emptyList()
         _learningMessage.value = null
-        store.saveSetting(KEY_LEARNING_READ_NOTICES, null)
+        store.saveSetting(LearningNotificationPrefs.KEY_READ_NOTICES, null)
+        LearningNotificationPrefs.clearSeen(store)
+        LearningNotificationScheduler.cancel(context)
     }
 
     /**
@@ -1158,7 +1169,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val ids = LinkedHashSet(readNoticeTaskIds())
         if (!ids.add(taskId)) return
         while (ids.size > 300) ids.remove(ids.first())
-        store.saveSetting(KEY_LEARNING_READ_NOTICES, ids.joinToString(","))
+        store.saveSetting(LearningNotificationPrefs.KEY_READ_NOTICES, ids.joinToString(","))
         DiagLog.record("学习通", "本地标记通知已读 id=$taskId")
         _learningTasks.value = filterLocalReadNotices(
             _learningTasks.value,
@@ -1167,12 +1178,33 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun readNoticeTaskIds(): Set<String> =
-        store.loadSetting(KEY_LEARNING_READ_NOTICES).orEmpty()
-            .split(',')
-            .asSequence()
-            .map { it.trim() }
-            .filter { it.isNotBlank() }
-            .toSet()
+        LearningNotificationPrefs.readNoticeIds(store)
+
+    private fun rememberLearningSnapshot() {
+        LearningNotificationPrefs.saveSeen(store, _learningTasks.value)
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { LearningNotificationScheduler.ensure(context) }
+        }
+    }
+
+    fun setLearningNotify(enabled: Boolean) {
+        store.saveSetting(LearningNotificationPrefs.KEY_ENABLED, if (enabled) "1" else "0")
+        _learningNotify.value = enabled
+        if (enabled) {
+            if (_learningTasks.value.isNotEmpty()) {
+                LearningNotificationPrefs.saveSeen(store, _learningTasks.value)
+            }
+            viewModelScope.launch(Dispatchers.IO) {
+                runCatching { LearningNotificationScheduler.ensure(context) }
+            }
+            showMessage("已开启学习通新待办通知，约每 30 分钟检查一次")
+        } else {
+            viewModelScope.launch(Dispatchers.IO) {
+                runCatching { LearningNotificationScheduler.cancel(context) }
+            }
+            showMessage("已关闭学习通新待办通知")
+        }
+    }
 
     private fun filterReadNotices(tasks: List<TodoTask>): List<TodoTask> =
         filterLocalReadNotices(tasks, readNoticeTaskIds())

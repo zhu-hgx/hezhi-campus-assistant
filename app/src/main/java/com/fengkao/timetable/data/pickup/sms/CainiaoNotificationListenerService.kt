@@ -7,6 +7,7 @@ import android.content.Intent
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import com.hezhi.assistant.notify.PickupCodeNotifier
 
 /**
  * 菜鸟及快递通知栏监听服务（需用户在系统设置显式开启）：
@@ -23,7 +24,9 @@ class CainiaoNotificationListenerService : NotificationListenerService() {
         val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString().orEmpty()
         val text = bigText.ifBlank { extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty() }
         val parsed = SmsCodeExtractor.extractFromNotification(pkg, title, text, item.postTime) ?: return
-        SmsCodeExtractor.mergeSingle(applicationContext, parsed)
+        if (SmsCodeExtractor.mergeSingle(applicationContext, parsed)) {
+            PickupCodeNotifier.notify(applicationContext, parsed)
+        }
     }
 
     companion object {

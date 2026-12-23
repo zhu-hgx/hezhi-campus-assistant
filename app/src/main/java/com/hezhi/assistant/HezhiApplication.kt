@@ -20,6 +20,7 @@ class HezhiApplication : Application() {
         com.hezhi.assistant.widget.WidgetUpdater.requestUpdateAll(this)
         Thread {
             runCatching { SfKeepAliveScheduler.ensure(this) }
+            runCatching { com.hezhi.assistant.notify.LearningNotificationScheduler.ensure(this) }
         }.start()
     }
 }

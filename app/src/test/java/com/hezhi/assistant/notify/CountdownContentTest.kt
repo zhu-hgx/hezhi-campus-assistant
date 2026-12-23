@@ -3,6 +3,7 @@ package com.hezhi.assistant.notify
 import com.hezhi.assistant.data.Course
 import com.hezhi.assistant.timetable.CourseOccurrence
 import com.hezhi.assistant.timetable.PeriodRule
+import com.hezhi.assistant.timetable.PeriodTimes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -30,7 +31,7 @@ class CountdownContentTest {
         )
 
         assertTrue(content!!.liveActivity)
-        assertEquals("下节 10:00：高等数学", content.title)
+        assertEquals("下节 10:00：高等数学 · 教学楼A101", content.title)
         assertEquals("15 分钟后上课 · 教学楼A101", content.text)
         assertEquals(at(10, 0), content.countdownTarget)
         assertEquals(at(10, 0), content.nextBoundary)
@@ -46,9 +47,58 @@ class CountdownContentTest {
         )
 
         assertTrue(content!!.liveActivity)
-        assertEquals("下节 10:00：大学物理", content.title)
+        assertEquals("下节 10:00：大学物理 · 教学楼A101", content.title)
         assertEquals("30 分钟后上课 · 教学楼A101", content.text)
         assertEquals(at(10, 0), content.countdownTarget)
+    }
+
+    @Test
+    fun multiPeriodClassCountsDownToCurrentPeriodEnd() {
+        val periods = PeriodTimes.defaults()
+        val start = periods.first { it.period == 1 }.start()
+        val end = periods.first { it.period == 2 }.end()
+        val occurrence = occurrence("高等数学", 1, 2, start, end, teacher = "张老师")
+
+        val content = CountdownContentBuilder.active(
+            at(8, 30),
+            listOf(occurrence),
+            rule,
+            leadMinutes = 15,
+            tailMinutes = 10,
+            periods = periods,
+        )!!
+
+        assertEquals("正在上课：高等数学 · 张老师 · 教学楼A101", content.title)
+        assertEquals("距下课还剩 35 分钟 · 张老师 · 教学楼A101", content.text)
+        assertEquals("35分钟", content.shortCriticalText)
+        assertTrue(content.shortCriticalText.length <= 7)
+        assertEquals(at(9, 5), content.countdownTarget)
+        assertEquals(at(9, 5), content.nextBoundary)
+    }
+
+    @Test
+    fun fiveMinuteBreakBetweenPeriodsOfSameCourseShowsBreakCountdown() {
+        val periods = PeriodTimes.defaults()
+        val start = periods.first { it.period == 1 }.start()
+        val end = periods.first { it.period == 2 }.end()
+        val occurrence = occurrence("高等数学", 1, 2, start, end, teacher = "张老师")
+
+        val content = CountdownContentBuilder.active(
+            at(9, 6),
+            listOf(occurrence),
+            rule,
+            leadMinutes = 15,
+            tailMinutes = 10,
+            periods = periods,
+        )!!
+
+        assertEquals("课间休息：高等数学 · 张老师 · 教学楼A101", content.title)
+        assertEquals("4 分钟后继续上课 · 张老师 · 教学楼A101", content.text)
+        assertEquals("4分钟", content.shortCriticalText)
+        assertTrue(content.shortCriticalText.length <= 7)
+        assertEquals(1L, content.refreshMinutes)
+        assertEquals(at(9, 10), content.countdownTarget)
+        assertEquals(at(9, 10), content.nextBoundary)
     }
 
     @Test
@@ -94,7 +144,7 @@ class CountdownContentTest {
         )
 
         assertTrue(content!!.liveActivity)
-        assertEquals("下节 14:00：大学物理", content.title)
+        assertEquals("下节 14:00：大学物理 · 教学楼A101", content.title)
         assertEquals("15 分钟后上课 · 教学楼A101", content.text)
     }
 
@@ -107,7 +157,7 @@ class CountdownContentTest {
             at(11, 15), listOf(morning, afternoon), rule, leadMinutes = 180, tailMinutes = 15,
         )
 
-        assertEquals("正在上课：高等数学", content!!.title)
+        assertEquals("正在上课：高等数学 · 教学楼A101", content!!.title)
         assertEquals(at(11, 30), content.nextBoundary)
     }
 
@@ -134,6 +184,7 @@ class CountdownContentTest {
         endPeriod: Int,
         start: LocalTime,
         end: LocalTime,
+        teacher: String = "",
     ): CourseOccurrence {
         val course = Course(
             id = "$name-$startPeriod",
@@ -143,6 +194,7 @@ class CountdownContentTest {
             endPeriod = endPeriod,
             weeks = "1-20",
             classroom = "教学楼A101",
+            teacher = teacher,
         )
         return CourseOccurrence(course, date, start, end, startPeriod, endPeriod)
     }

@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.content.Intent
 import android.content.Context
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -95,6 +96,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.hezhi.assistant.MainViewModel
+import com.hezhi.assistant.system.SystemPermissionSupport
 
 import com.hezhi.assistant.academic.AcademicDefaults
 import com.hezhi.assistant.academic.AcademicStatus
@@ -198,6 +200,8 @@ private class PeriodEditorState(
 private enum class LiveActivityIssue {
     Notifications,
     LiveActivity,
+    ExactAlarm,
+    Background,
     Unsupported,
 }
 
@@ -212,7 +216,10 @@ private fun detectLiveActivityIssue(context: Context): LiveActivityIssue? {
     if (Build.VERSION.SDK_INT < 36) return LiveActivityIssue.Unsupported
     val manager = context.getSystemService(NotificationManager::class.java)
         ?: return LiveActivityIssue.Unsupported
-    return if (manager.canPostPromotedNotifications()) null else LiveActivityIssue.LiveActivity
+    if (!manager.canPostPromotedNotifications()) return LiveActivityIssue.LiveActivity
+    if (!SystemPermissionSupport.exactAlarmEnabled(context)) return LiveActivityIssue.ExactAlarm
+    if (!SystemPermissionSupport.batteryOptimizationIgnored(context)) return LiveActivityIssue.Background
+    return null
 }
 
 private fun appNotificationSettingsIntent(context: Context): Intent =
@@ -220,11 +227,20 @@ private fun appNotificationSettingsIntent(context: Context): Intent =
         .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
 
 private fun liveActivitySettingsIntent(context: Context, issue: LiveActivityIssue): Intent =
-    if (issue == LiveActivityIssue.LiveActivity && Build.VERSION.SDK_INT >= 36) {
-        Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS)
-            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-    } else {
-        appNotificationSettingsIntent(context)
+    when (issue) {
+        LiveActivityIssue.LiveActivity -> if (Build.VERSION.SDK_INT >= 36) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        } else {
+            appNotificationSettingsIntent(context)
+        }
+        LiveActivityIssue.ExactAlarm ->
+            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                .setData(Uri.parse("package:${context.packageName}"))
+        LiveActivityIssue.Background ->
+            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                .setData(Uri.parse("package:${context.packageName}"))
+        else -> appNotificationSettingsIntent(context)
     }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -390,6 +406,14 @@ fun TimetableScreen(
                 liveActivitySettingsLauncher.launch(appNotificationSettingsIntent(context))
             }.onFailure {
                 viewModel.showMessage("无法打开系统设置")
+            }
+        }
+    }
+    LaunchedEffect(countdownEnabled) {
+        if (countdownEnabled) {
+            val issue = detectLiveActivityIssue(context)
+            if (issue == LiveActivityIssue.ExactAlarm || issue == LiveActivityIssue.Background) {
+                liveActivityIssue = issue
             }
         }
     }
@@ -891,6 +915,8 @@ private fun LiveActivityPermissionDialog(
                 when (issue) {
                     LiveActivityIssue.Notifications -> "需要通知权限"
                     LiveActivityIssue.LiveActivity -> "需要开启实时活动"
+                    LiveActivityIssue.ExactAlarm -> "需要精确闹钟权限"
+                    LiveActivityIssue.Background -> "需要允许后台运行"
                     LiveActivityIssue.Unsupported -> "系统暂不支持实时活动"
                 }
             )
@@ -902,6 +928,10 @@ private fun LiveActivityPermissionDialog(
                         "开启通知栏实时活动需要先允许合职助手发送通知，否则系统无法显示任何通知。"
                     LiveActivityIssue.LiveActivity ->
                         "系统还没有允许合职助手显示实时活动（流体云/灵动岛）。开启后才能上岛；未开启时会退回普通通知栏。"
+                    LiveActivityIssue.ExactAlarm ->
+                        "通知栏实时活动需要精确闹钟，才能在课间、下课和下一节开始时自动刷新。未开启时，灵动岛可能停在“正在上课 00:00”很久，直到手动打开合职助手才恢复。"
+                    LiveActivityIssue.Background ->
+                        "系统可能限制后台刷新，导致灵动岛不能按时切换。请允许合职助手忽略电池优化；如果系统里还有“自启动/允许后台运行”开关，也请一并打开。"
                     LiveActivityIssue.Unsupported ->
                         "当前系统低于 Android 16，无法显示流体云/灵动岛实时活动，会继续使用普通通知栏提醒。"
                 }

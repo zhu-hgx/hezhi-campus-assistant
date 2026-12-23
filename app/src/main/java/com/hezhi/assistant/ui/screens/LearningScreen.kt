@@ -49,7 +49,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -68,11 +70,15 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.hezhi.assistant.MainViewModel
 import com.hezhi.assistant.data.TodoTask
 import com.hezhi.assistant.diagnostics.DiagLog
 import com.hezhi.assistant.learning.ChaoxingWebActivity
 import com.hezhi.assistant.learning.SessionStore
+import com.hezhi.assistant.system.SystemPermissionSupport
 import com.hezhi.assistant.ui.CalloutBox
 import com.hezhi.assistant.ui.CalloutTone
 import com.hezhi.assistant.ui.EmptyStateCard
@@ -97,6 +103,21 @@ fun LearningScreen(
     val error by viewModel.learningError.collectAsState()
     val warnings by viewModel.learningWarnings.collectAsState()
     val learningMessage by viewModel.learningMessage.collectAsState()
+    val learningNotifyEnabled by viewModel.learningNotifyEnabled.collectAsState()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var notificationsAllowed by remember {
+        mutableStateOf(SystemPermissionSupport.notificationsEnabled(context))
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                notificationsAllowed = SystemPermissionSupport.notificationsEnabled(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        notificationsAllowed = SystemPermissionSupport.notificationsEnabled(context)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     var filter by rememberSaveable { mutableStateOf("全部") }
     var phone by rememberSaveable { mutableStateOf("") }
@@ -321,6 +342,19 @@ fun LearningScreen(
                 )
             }
 
+            if (session.mode == SessionStore.MODE_REAL) {
+                item {
+                    LearningNotificationCard(
+                        enabled = learningNotifyEnabled,
+                        notificationsAllowed = notificationsAllowed,
+                        onToggle = viewModel::setLearningNotify,
+                        onOpenNotifications = {
+                            SystemPermissionSupport.openNotificationSettings(context)
+                        },
+                    )
+                }
+            }
+
             if (!learningMessage.isNullOrBlank()) {
                 item {
                     CalloutBox(learningMessage!!, tone = CalloutTone.Success)
@@ -428,6 +462,43 @@ fun LearningScreen(
         }
     }
 
+    }
+}
+
+@Composable
+private fun LearningNotificationCard(
+    enabled: Boolean,
+    notificationsAllowed: Boolean,
+    onToggle: (Boolean) -> Unit,
+    onOpenNotifications: () -> Unit,
+) {
+    GlassCard(contentPadding = PaddingValues(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "学习通新待办通知",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = HezhiColors.Ink,
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = "约每 30 分钟由系统定时检查一次；发现新作业、考试、签到或通知时弹出本地通知。实际时间可能受系统省电策略影响，不需要 App 常驻后台。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = HezhiColors.Titanium,
+                )
+            }
+            Switch(checked = enabled, onCheckedChange = onToggle)
+        }
+        if (enabled && !notificationsAllowed) {
+            Spacer(Modifier.height(6.dp))
+            TextButton(onClick = onOpenNotifications) {
+                Text(
+                    text = "系统通知权限未开启，点此去开启",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = HezhiColors.Jade,
+                )
+            }
+        }
     }
 }
 

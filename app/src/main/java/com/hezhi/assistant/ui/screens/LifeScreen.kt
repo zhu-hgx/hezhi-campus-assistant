@@ -51,6 +51,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -81,11 +82,11 @@ import com.hezhi.assistant.life.pangguai.PangguaiServerOrder
 import com.hezhi.assistant.life.pangguai.PangguaiViewModel
 import com.hezhi.assistant.life.pangguai.PangguaiUiState
 import com.hezhi.assistant.life.pangguai.QiekjOfficialRecharge
+import com.hezhi.assistant.life.campuscard.CampusCardPaymentScreen
 import com.hezhi.assistant.life.yunsport.YunSportRankBoard
 import com.hezhi.assistant.life.yunsport.YunSportTerm
 import com.hezhi.assistant.life.yunsport.YunSportViewModel
 import com.hezhi.assistant.life.yunsport.YunSportUiState
-import com.hezhi.assistant.life.wechat.CampusCardWebActivity
 import com.hezhi.assistant.life.wechat.WeChatMiniProgramLauncher
 import com.hezhi.assistant.life.wechat.WeChatMiniProgramPage
 import com.hezhi.assistant.life.wechat.WeChatMiniProgramPages
@@ -96,8 +97,13 @@ import com.hezhi.assistant.ui.GlassIconButton
 import com.hezhi.assistant.ui.HezhiPrimaryButton
 import com.hezhi.assistant.ui.HezhiSecondaryButton
 import com.hezhi.assistant.ui.HezhiTextField
+import com.hezhi.assistant.ui.OriginHandle
+import com.hezhi.assistant.ui.RevealLayer
+import com.hezhi.assistant.ui.RevealPlacement
 import com.hezhi.assistant.ui.ScreenHeader
 import com.hezhi.assistant.ui.TagChip
+import com.hezhi.assistant.ui.rememberOriginHandle
+import com.hezhi.assistant.ui.trackOrigin
 import com.hezhi.assistant.ui.theme.HezhiColors
 import com.hezhi.assistant.ui.theme.LocalLowDeviceMode
 import kotlinx.coroutines.launch
@@ -111,7 +117,7 @@ import java.util.Locale
  * 云运动严格只读，用于查看目标次数、合格次数、跑步记录和成绩。
  */
 @Composable
-fun LifeScreen() {
+fun LifeScreen(onOverlayVisibilityChange: (Boolean) -> Unit = {}) {
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 3 })
     val scope = rememberCoroutineScope()
     val section = pagerState.currentPage
@@ -119,56 +125,97 @@ fun LifeScreen() {
     val sectionSpec = if (LocalLowDeviceMode.current) snap() else tween<Float>(300, easing = LinearOutSlowInEasing)
     val pangguaiVm: PangguaiViewModel = viewModel()
     val yunSportVm: YunSportViewModel = viewModel()
+    var campusCardOpen by remember { mutableStateOf(false) }
+    var campusCardClosing by remember { mutableStateOf(false) }
+    val campusCardOrigin = rememberOriginHandle()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding(),
-    ) {
+    fun closeCampusCard() {
+        if (campusCardOpen) campusCardClosing = true
+    }
+
+    LaunchedEffect(campusCardOpen) { onOverlayVisibilityChange(campusCardOpen) }
+    DisposableEffect(Unit) {
+        onDispose { onOverlayVisibilityChange(false) }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = HezhiPageTokens.ContentPadding),
+                .fillMaxSize()
+                .statusBarsPadding(),
         ) {
-            ScreenHeader(
-                eyebrow = "合肥职业技术学院",
-                title = "校园生活",
-                subtitle = "胖乖生活 · 云运动 · 银通物联",
-                actions = {},
-            )
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("胖乖生活", "云运动", "银通物联").forEachIndexed { index, label ->
-                    TagChip(
-                        text = label,
-                        selected = section == index,
-                        selection = (1f - kotlin.math.abs(sectionPosition - index)).coerceIn(0f, 1f),
-                        onClick = {
-                            scope.launch { pagerState.animateScrollToPage(index, animationSpec = sectionSpec) }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = HezhiPageTokens.ContentPadding),
+            ) {
+                ScreenHeader(
+                    eyebrow = "合肥职业技术学院",
+                    title = "校园生活",
+                    subtitle = "胖乖生活 · 云运动 · 银通物联",
+                    actions = {},
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("胖乖生活", "云运动", "银通物联").forEachIndexed { index, label ->
+                        TagChip(
+                            text = label,
+                            selected = section == index,
+                            selection = (1f - kotlin.math.abs(sectionPosition - index)).coerceIn(0f, 1f),
+                            onClick = {
+                                scope.launch { pagerState.animateScrollToPage(index, animationSpec = sectionSpec) }
+                            },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+            }
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.weight(1f),
+                userScrollEnabled = false,
+                beyondViewportPageCount = 2,
+                key = { it },
+            ) { index ->
+                when (index) {
+                    0 -> PangguaiPanel(pangguaiVm, Modifier.fillMaxSize())
+                    1 -> YunSportPanel(yunSportVm, Modifier.fillMaxSize())
+                    else -> CampusCardPanel(
+                        modifier = Modifier.fillMaxSize(),
+                        qrOrigin = campusCardOrigin,
+                        onOpenQr = {
+                            campusCardClosing = false
+                            campusCardOpen = true
                         },
                     )
                 }
             }
-            Spacer(Modifier.height(4.dp))
         }
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.weight(1f),
-            userScrollEnabled = false,
-            beyondViewportPageCount = 2,
-            key = { it },
-        ) { index ->
-            when (index) {
-                0 -> PangguaiPanel(pangguaiVm, Modifier.fillMaxSize())
-                1 -> YunSportPanel(yunSportVm, Modifier.fillMaxSize())
-                else -> CampusCardPanel(Modifier.fillMaxSize())
+
+        if (campusCardOpen) {
+            RevealLayer(
+                origin = campusCardOrigin.center(),
+                closing = campusCardClosing,
+                placement = RevealPlacement.Full,
+                isTop = true,
+                onDismiss = { closeCampusCard() },
+                onClosed = {
+                    campusCardOpen = false
+                    campusCardClosing = false
+                },
+            ) {
+                CampusCardPaymentScreen(onClose = { closeCampusCard() })
             }
         }
     }
 }
 
 @Composable
-private fun CampusCardPanel(modifier: Modifier = Modifier) {
+private fun CampusCardPanel(
+    modifier: Modifier = Modifier,
+    qrOrigin: OriginHandle,
+    onOpenQr: () -> Unit,
+) {
     val context = LocalContext.current
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     LazyColumn(
@@ -190,14 +237,19 @@ private fun CampusCardPanel(modifier: Modifier = Modifier) {
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "二维码支付使用银通物联官方网页版；一卡通充值、电费缴纳、洗澡扫码改为复制 c1ns 短链并打开微信，在微信搜索页面粘贴搜索即可进入。",
+                    "二维码支付已改为 App 内原生付款码，登录后可出示一卡通付款码；一卡通充值、电费缴纳、洗澡扫码仍复制 c1ns 短链并打开微信。",
                     style = MaterialTheme.typography.bodySmall,
                     color = HezhiColors.Titanium,
                 )
             }
         }
         items(WeChatMiniProgramPages.pages) { page ->
-            MiniProgramCard(page, context)
+            MiniProgramCard(
+                page = page,
+                context = context,
+                qrOrigin = qrOrigin,
+                onOpenQr = onOpenQr,
+            )
         }
         item {
             CalloutBox(
@@ -212,6 +264,8 @@ private fun CampusCardPanel(modifier: Modifier = Modifier) {
 private fun MiniProgramCard(
     page: WeChatMiniProgramPage,
     context: android.content.Context,
+    qrOrigin: OriginHandle,
+    onOpenQr: () -> Unit,
 ) {
     GlassCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -251,9 +305,11 @@ private fun MiniProgramCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 HezhiSecondaryButton(
-                    text = "打开二维码支付",
-                    onClick = { context.startActivity(CampusCardWebActivity.intent(context, page)) },
-                    modifier = Modifier.weight(1f),
+                    text = "打开付款码",
+                    onClick = onOpenQr,
+                    modifier = Modifier
+                        .weight(1f)
+                        .trackOrigin(qrOrigin),
                 )
                 TextButton(
                     onClick = {

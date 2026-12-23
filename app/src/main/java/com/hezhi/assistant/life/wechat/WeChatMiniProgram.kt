@@ -34,7 +34,7 @@ object WeChatMiniProgramPages {
             copyLink = "https://s.c1ns.cn/unHQ3",
         ),
         WeChatMiniProgramPage(
-            "二维码支付", "网页版二维码支付", "BqwJJmV5xusse4o",
+            "二维码支付", "原生付款码", "BqwJJmV5xusse4o",
             webPath = "/Myqrcode",
             nativePath = "pages/qrcode/qrcode",
             nativeQuery = "name=undefined",

@@ -210,6 +210,7 @@ fun HezhiApp(viewModel: MainViewModel) {
     val message by viewModel.message.collectAsState()
     var timetableOverlayVisible by remember { mutableStateOf(false) }
     var pickupOverlayVisible by remember { mutableStateOf(false) }
+    var lifeOverlayVisible by remember { mutableStateOf(false) }
     val settingsOrigin = rememberOriginHandle()
     val settingsOverlayStack = remember { mutableStateListOf<SettingsOverlayEntry>() }
     val settingsClosing = remember { mutableStateListOf<Int>() }
@@ -246,7 +247,8 @@ fun HezhiApp(viewModel: MainViewModel) {
             // prevents Compose from disposing/recreating a page while switching tabs,
             // preserving each page's scroll, input and loaded state.
             beyondViewportPageCount = pageCount - 1,
-            userScrollEnabled = !reduceMotion && !timetableOverlayVisible && !pickupOverlayVisible,
+            userScrollEnabled = !reduceMotion && !timetableOverlayVisible && !pickupOverlayVisible &&
+                !lifeOverlayVisible,
             pageSpacing = 0.dp,
             key = { it },
             // Vertical drags stay with each page's own list. Only a clearly horizontal
@@ -270,10 +272,12 @@ fun HezhiApp(viewModel: MainViewModel) {
                     active = currentIndex == 2,
                     onOverlayVisibilityChange = { pickupOverlayVisible = it },
                 )
-                else -> LifeScreen()
+                else -> LifeScreen(
+                    onOverlayVisibilityChange = { lifeOverlayVisible = it },
+                )
             }
         }
-        if (!timetableOverlayVisible && !pickupOverlayVisible) {
+        if (!timetableOverlayVisible && !pickupOverlayVisible && !lifeOverlayVisible) {
         Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -306,7 +310,7 @@ fun HezhiApp(viewModel: MainViewModel) {
             )
         }
         }
-        if (!timetableOverlayVisible && !pickupOverlayVisible && !message.isNullOrBlank()) {
+        if (!timetableOverlayVisible && !pickupOverlayVisible && !lifeOverlayVisible && !message.isNullOrBlank()) {
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)

@@ -170,7 +170,14 @@ object ClassReminders {
         val occurrences = (0L..7L).flatMap { offset ->
             CourseSchedule.occurrencesOn(courses, now.toLocalDate().plusDays(offset), termStart, periods)
         }
-        val content = CountdownContentBuilder.active(now, occurrences, rule, leadMinutes, tailMinutes)
+        val content = CountdownContentBuilder.active(
+            now,
+            occurrences,
+            rule,
+            leadMinutes,
+            tailMinutes,
+            periods,
+        )
         if (content == null) {
             nm.cancel(ID_COUNTDOWN)
             val nextWakeAt = CountdownContentBuilder.nextWindowStart(
@@ -185,6 +192,7 @@ object ClassReminders {
             .setSmallIcon(R.drawable.ic_stat_pangguai)
             .setContentTitle(content.title)
             .setContentText(content.text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(content.text))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -195,6 +203,11 @@ object ClassReminders {
             .setShowWhen(true)
             .setUsesChronometer(true)
             .setChronometerCountDown(true)
+            .apply {
+                if (Build.VERSION.SDK_INT >= 36) {
+                    setShortCriticalText(content.shortCriticalText)
+                }
+            }
         runCatching { nm.notify(ID_COUNTDOWN, builder.build()) }
         val refreshAt = content.refreshMinutes?.let { now.plusMinutes(it) }
         val nextWakeAt = listOfNotNull(refreshAt, content.nextBoundary).minOrNull() ?: now.plusDays(1)
