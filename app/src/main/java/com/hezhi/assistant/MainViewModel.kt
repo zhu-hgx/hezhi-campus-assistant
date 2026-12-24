@@ -31,6 +31,7 @@ import com.hezhi.assistant.learning.LearningNotificationPrefs
 import com.hezhi.assistant.learning.SessionStore
 import com.hezhi.assistant.learning.filterLocalReadNotices
 import com.hezhi.assistant.notify.LearningNotificationScheduler
+import com.hezhi.assistant.notify.LearningNotifications
 import com.hezhi.assistant.selftest.SelfTestReport
 import com.hezhi.assistant.selftest.SelfTestRunner
 import com.hezhi.assistant.timetable.TimetableImportOutcome
@@ -1158,6 +1159,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         store.saveSetting(LearningNotificationPrefs.KEY_READ_NOTICES, null)
         LearningNotificationPrefs.clearSeen(store)
         LearningNotificationScheduler.cancel(context)
+        LearningNotifications.cancel(context)
     }
 
     /**
@@ -1199,6 +1201,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             showMessage("已开启学习通新待办通知，约每 30 分钟检查一次")
         } else {
+            LearningNotificationPrefs.clearSeen(store)
+            LearningNotifications.cancel(context)
             viewModelScope.launch(Dispatchers.IO) {
                 runCatching { LearningNotificationScheduler.cancel(context) }
             }

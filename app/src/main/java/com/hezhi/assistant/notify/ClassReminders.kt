@@ -43,11 +43,13 @@ object ClassReminders {
     const val CHANNEL_COUNTDOWN = "class_ongoing_countdown"
     const val ACTION_REMIND = "com.hezhi.assistant.CLASS_REMIND_TICK"
     const val ACTION_COUNTDOWN = "com.hezhi.assistant.CLASS_COUNTDOWN_TICK"
+    const val ACTION_COUNTDOWN_BOUNDARY = "com.hezhi.assistant.CLASS_COUNTDOWN_BOUNDARY"
     const val ACTION_TEST_END = "com.hezhi.assistant.CLASS_TEST_END"
 
     private const val KEY_NOTIFIED = "class_remind_notified"
     private const val RC_REMIND = 8401
     private const val RC_COUNTDOWN = 8402
+    private const val RC_COUNTDOWN_BOUNDARY = 8404
     private const val RC_TEST_END = 8403
     private const val ID_REMIND = 8411
     private const val ID_COUNTDOWN = 8412
@@ -159,7 +161,9 @@ object ClassReminders {
         val nm = NotificationManagerCompat.from(context)
         val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
         val tick = pending(context, ACTION_COUNTDOWN, RC_COUNTDOWN)
+        val boundaryTick = pending(context, ACTION_COUNTDOWN_BOUNDARY, RC_COUNTDOWN_BOUNDARY)
         am?.cancel(tick)
+        am?.cancel(boundaryTick)
         if (!enabled) {
             nm.cancel(ID_COUNTDOWN)
             return
@@ -184,12 +188,13 @@ object ClassReminders {
                 now, occurrences, rule, leadMinutes, tailMinutes,
             ) ?: now.plusDays(1)
             scheduleAlarm(am, nextWakeAt, tick)
+            scheduleAlarm(am, nextWakeAt, boundaryTick)
             return
         }
         val open = PendingIntent.getActivity(context, 8415, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), flags())
         val promote = content.liveActivity && canPostPromotedNotifications(context)
         val builder = NotificationCompat.Builder(context, CHANNEL_COUNTDOWN)
-            .setSmallIcon(R.drawable.ic_stat_pangguai)
+            .setSmallIcon(R.drawable.ic_stat_class)
             .setContentTitle(content.title)
             .setContentText(content.text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(content.text))
@@ -212,6 +217,8 @@ object ClassReminders {
         val refreshAt = content.refreshMinutes?.let { now.plusMinutes(it) }
         val nextWakeAt = listOfNotNull(refreshAt, content.nextBoundary).minOrNull() ?: now.plusDays(1)
         scheduleAlarm(am, nextWakeAt, tick)
+        // 独立边界闹钟：即使每分钟刷新链被系统延迟，上课/下课/课间切换也能按时触发。
+        scheduleAlarm(am, content.nextBoundary, boundaryTick)
     }
 
     private fun scheduleAlarm(am: AlarmManager?, at: LocalDateTime, tick: PendingIntent) {
@@ -265,7 +272,7 @@ object ClassReminders {
         val body = listOf(period, place, teacher).filter { it.isNotBlank() }.joinToString(" · ")
         val open = PendingIntent.getActivity(context, 8416, Intent(context, MainActivity::class.java), flags())
         val n = NotificationCompat.Builder(context, CHANNEL_REMIND)
-            .setSmallIcon(R.drawable.ic_stat_pangguai)
+            .setSmallIcon(R.drawable.ic_stat_class)
             .setContentTitle("即将上课：$name")
             .setContentText(body.ifBlank { "准备上课" })
             .setContentIntent(open)
@@ -325,7 +332,7 @@ object ClassReminders {
         val allowed = canPostPromotedNotifications(app)
         val endAt = LocalDateTime.now().plusSeconds(60)
         val notification = NotificationCompat.Builder(app, CHANNEL_COUNTDOWN)
-            .setSmallIcon(R.drawable.ic_stat_pangguai)
+            .setSmallIcon(R.drawable.ic_stat_class)
             .setContentTitle("上岛测试")
             .setContentText("60 秒后自动收起")
             .setOngoing(true)

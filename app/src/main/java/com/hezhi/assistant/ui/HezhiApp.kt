@@ -107,6 +107,9 @@ private val navItems = listOf(
 
 private val liquidGlassTabs = navItems.map { LiquidGlassTabItem(it.label, it.icon) }
 
+/** 通知点击等外部入口请求切换的底部 Tab；id 用于让重复点击同一 Tab 也能重新触发。 */
+data class TabRequest(val tab: Int, val id: Long)
+
 /** Page settle used by both finger release and bottom-tab taps. */
 private val PageSettleSpec = tween<Float>(durationMillis = 300, easing = LinearOutSlowInEasing)
 
@@ -153,7 +156,7 @@ private class HardEdgeNestedScrollConnection(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun HezhiApp(viewModel: MainViewModel) {
+fun HezhiApp(viewModel: MainViewModel, tabRequest: TabRequest? = null) {
     val legalAccepted by viewModel.legalAccepted.collectAsState()
     if (!legalAccepted) {
         LegalAgreementScreen(onAgree = viewModel::acceptLegalAgreement)
@@ -170,7 +173,7 @@ fun HezhiApp(viewModel: MainViewModel) {
     }
     val pageCount = navItems.size
     val pagerState = rememberPagerState(
-        initialPage = 0,
+        initialPage = (tabRequest?.tab ?: 0).coerceIn(0, pageCount - 1),
         pageCount = { pageCount },
     )
     val scope = rememberCoroutineScope()
@@ -212,6 +215,9 @@ fun HezhiApp(viewModel: MainViewModel) {
         } else {
             tabSwitchTarget = null
         }
+    }
+    LaunchedEffect(tabRequest?.id) {
+        tabRequest?.let { openTab(it.tab) }
     }
     val message by viewModel.message.collectAsState()
     var timetableOverlayVisible by remember { mutableStateOf(false) }

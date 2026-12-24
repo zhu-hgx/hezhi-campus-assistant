@@ -1,6 +1,7 @@
 package com.hezhi.assistant.notify
 
 import android.content.Context
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
@@ -11,6 +12,7 @@ import com.hezhi.assistant.learning.LearningNotificationPrefs
 import com.hezhi.assistant.learning.SessionStore
 import java.io.File
 import java.time.Duration
+import java.util.concurrent.TimeUnit
 
 object LearningNotificationScheduler {
     private const val WORK_NAME = "learning_todo_check"
@@ -31,11 +33,12 @@ object LearningNotificationScheduler {
                     .setRequiredNetworkType(NetworkType.CONNECTED)
                     .build(),
             )
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES)
             .build()
         runCatching {
             WorkManager.getInstance(app).enqueueUniquePeriodicWork(
                 WORK_NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
+                ExistingPeriodicWorkPolicy.UPDATE,
                 request,
             )
         }

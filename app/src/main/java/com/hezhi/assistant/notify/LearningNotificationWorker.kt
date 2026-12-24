@@ -41,12 +41,25 @@ class LearningNotificationWorker(
             )
             val seen = LearningNotificationPrefs.loadSeen(store)
             if (seen == null) {
-                LearningNotificationPrefs.saveSeen(store, visible)
+                if (fetched.warnings.isEmpty()) {
+                    LearningNotificationPrefs.saveSeen(store, visible)
+                } else {
+                    LearningNotificationPrefs.mergeSeen(store, visible)
+                }
                 DiagLog.record("学习通通知", "首次检查建立基线，共 ${visible.size} 项")
                 return@withContext Result.success()
             }
             val fresh = LearningNotificationPrefs.newTasks(visible, seen)
-            LearningNotificationPrefs.saveSeen(store, visible)
+            if (fetched.warnings.isEmpty()) {
+                LearningNotificationPrefs.saveSeen(store, visible)
+            } else {
+                // 有课程/考试/通知未拉取成功：只增不减，防止恢复后重复通知。
+                LearningNotificationPrefs.mergeSeen(store, visible)
+                DiagLog.record(
+                    "学习通通知",
+                    "部分数据拉取失败（${fetched.warnings.size} 项），仅合并已确认待办",
+                )
+            }
             if (fresh.isNotEmpty()) {
                 LearningNotifications.postNewTasks(app, fresh)
                 DiagLog.record("学习通通知", "发现 ${fresh.size} 项新待办并生成本地通知")
@@ -54,7 +67,7 @@ class LearningNotificationWorker(
             Result.success()
         } catch (e: Exception) {
             DiagLog.record("学习通通知", "定时检查失败：${e.message ?: e.javaClass.simpleName}")
-            Result.success()
+            if (runAttemptCount < 2) Result.retry() else Result.success()
         }
     }
 }

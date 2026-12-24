@@ -56,6 +56,7 @@ object LearningNotifications {
             context,
             8433,
             Intent(context, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_OPEN_TAB, 1)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
@@ -68,7 +69,7 @@ object LearningNotifications {
             inbox.setSummaryText("共 ${tasks.size} 项")
         }
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_pangguai)
+            .setSmallIcon(R.drawable.ic_stat_learning)
             .setContentTitle(title)
             .setContentText(lines.first())
             .setStyle(inbox)
@@ -79,5 +80,9 @@ object LearningNotifications {
             .setContentIntent(open)
             .setOnlyAlertOnce(false)
         runCatching { NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, builder.build()) }
+    }
+
+    fun cancel(context: Context) {
+        runCatching { NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID) }
     }
 }

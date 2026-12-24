@@ -84,8 +84,12 @@
             <intent-filter>
                 <action android:name="com.hezhi.assistant.CLASS_REMIND_TICK" />
                 <action android:name="com.hezhi.assistant.CLASS_COUNTDOWN_TICK" />
+                <action android:name="com.hezhi.assistant.CLASS_COUNTDOWN_BOUNDARY" />
                 <action android:name="com.hezhi.assistant.CLASS_TEST_END" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
         <!-- 快递平台 / 身份码聚合中心（移植自 nigong-HAUTers 的最新能力） -->

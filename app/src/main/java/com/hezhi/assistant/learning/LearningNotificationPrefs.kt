@@ -38,6 +38,19 @@ internal object LearningNotificationPrefs {
         store.saveSetting(KEY_SEEN, SEEN_PREFIX + ids)
     }
 
+    /**
+     * 部分课程拉取失败时只增不减：保留旧 ID，避免恢复网络后把漏掉的
+     * 待办误判成“新待办”而重复提醒。
+     */
+    fun mergeSeen(store: LocalStore, tasks: List<TodoTask>) {
+        val previous = loadSeen(store).orEmpty()
+        val ids = (tasks.map { it.id } + previous)
+            .distinct()
+            .take(MAX_SEEN)
+            .joinToString(",")
+        store.saveSetting(KEY_SEEN, SEEN_PREFIX + ids)
+    }
+
     fun clearSeen(store: LocalStore) {
         store.saveSetting(KEY_SEEN, null)
     }

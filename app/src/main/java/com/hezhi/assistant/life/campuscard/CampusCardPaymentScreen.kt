@@ -2,6 +2,7 @@ package com.hezhi.assistant.life.campuscard
 
 import android.graphics.BitmapFactory
 import android.util.Base64
+import android.view.WindowManager
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +28,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,12 +44,14 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -309,43 +313,52 @@ private fun CampusCardQrDialog(
 
     LaunchedEffect(session.token, retryNonce) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (true) {
-                loading = true
-                message = null
-                val result = withContext(Dispatchers.IO) {
-                    runCatching { repository.fetchQrCode() }
-                }
-                val codeInfo = result.getOrNull()
-                if (codeInfo != null) {
-                    val decoded = withContext(Dispatchers.IO) {
-                        decodeQrImage(codeInfo)
+            try {
+                while (true) {
+                    loading = true
+                    message = null
+                    val result = withContext(Dispatchers.IO) {
+                        runCatching { repository.fetchQrCode() }
                     }
-                    if (decoded != null) {
-                        qrBitmap = decoded
+                    val codeInfo = result.getOrNull()
+                    if (codeInfo != null) {
+                        val decoded = withContext(Dispatchers.IO) {
+                            decodeQrImage(codeInfo)
+                        }
+                        if (decoded != null) {
+                            qrBitmap = decoded
+                        } else {
+                            qrBitmap = null
+                            message = "付款码图片解析失败，请刷新重试"
+                        }
+                        loading = false
                     } else {
-                        message = "付款码图片解析失败，请刷新重试"
+                        loading = false
+                        // 刷新失败时立即清掉旧二维码，避免继续展示可能已经失效的付款码。
+                        qrBitmap = null
+                        val error = result.exceptionOrNull() ?: Exception("付款码获取失败")
+                        when (error) {
+                            is CampusCardAuthExpiredException -> {
+                                onAuthExpired(error.message ?: "登录已失效，请重新登录")
+                                return@repeatOnLifecycle
+                            }
+                            is CampusCardDisabledException -> {
+                                onUnavailable(error.message ?: "当前账号无法使用付款码")
+                                return@repeatOnLifecycle
+                            }
+                            else -> message = describeCampusCardError(error)
+                        }
                     }
-                    loading = false
-                } else {
-                    loading = false
-                    val error = result.exceptionOrNull() ?: Exception("付款码获取失败")
-                    when (error) {
-                        is CampusCardAuthExpiredException -> {
-                            onAuthExpired(error.message ?: "登录已失效，请重新登录")
-                            return@repeatOnLifecycle
-                        }
-                        is CampusCardDisabledException -> {
-                            onUnavailable(error.message ?: "当前账号无法使用付款码")
-                            return@repeatOnLifecycle
-                        }
-                        else -> message = describeCampusCardError(error)
+                    secondsLeft = 30
+                    for (value in 30 downTo 1) {
+                        secondsLeft = value
+                        delay(1000)
                     }
                 }
-                secondsLeft = 30
-                for (value in 30 downTo 1) {
-                    secondsLeft = value
-                    delay(1000)
-                }
+            } finally {
+                // 切到后台或关闭弹窗时隐藏付款码。
+                qrBitmap = null
+                loading = false
             }
         }
     }
@@ -354,6 +367,27 @@ private fun CampusCardQrDialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        val dialogView = LocalView.current
+        val dialogWindow = (dialogView.parent as? DialogWindowProvider)?.window
+        DisposableEffect(dialogWindow) {
+            val previousBrightness = dialogWindow?.attributes?.screenBrightness
+            if (dialogWindow != null) {
+                dialogWindow.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                dialogWindow.attributes = dialogWindow.attributes.apply {
+                    screenBrightness = 1f
+                }
+            }
+            onDispose {
+                if (dialogWindow != null) {
+                    dialogWindow.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    if (previousBrightness != null) {
+                        dialogWindow.attributes = dialogWindow.attributes.apply {
+                            screenBrightness = previousBrightness
+                        }
+                    }
+                }
+            }
+        }
         Surface(
             modifier = Modifier
                 .fillMaxWidth()

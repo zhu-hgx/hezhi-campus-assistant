@@ -50,4 +50,36 @@ class LearningNotificationPrefsTest {
             LearningNotificationPrefs.readNoticeIds(store),
         )
     }
+
+    @Test
+    fun mergeSeenKeepsOldIdsWhenFetchIsPartial() {
+        val store = LocalStore(temp.newFolder("store-merge"))
+        val old = listOf(
+            TodoTask(id = "hw-1", type = "作业", title = "作业一"),
+            TodoTask(id = "exam-2", type = "考试", title = "考试二"),
+        )
+        LearningNotificationPrefs.saveSeen(store, old)
+
+        // 这次只拉到了 hw-1 和新出现的 notice-3：exam-2 暂时缺失，不能从去重集合里删除。
+        LearningNotificationPrefs.mergeSeen(
+            store,
+            listOf(
+                TodoTask(id = "hw-1", type = "作业", title = "作业一"),
+                TodoTask(id = "notice-3", type = "通知", title = "通知三"),
+            ),
+        )
+
+        assertEquals(
+            setOf("hw-1", "exam-2", "notice-3"),
+            LearningNotificationPrefs.loadSeen(store),
+        )
+        // 恢复完整拉取后，exam-2 不应被再次当成新待办。
+        assertEquals(
+            emptyList<String>(),
+            LearningNotificationPrefs.newTasks(
+                old + TodoTask(id = "notice-3", type = "通知", title = "通知三"),
+                LearningNotificationPrefs.loadSeen(store).orEmpty(),
+            ).map { it.id },
+        )
+    }
 }

@@ -6,7 +6,7 @@
 
 **把合职的每一天，装进这一个 App**
 
-面向合肥职业技术学院的非官方 Android 校园助手。当前版本 `0.14.1`，包名 `com.hezhi.assistant`；原生 Kotlin + Jetpack Compose，四个底部 Tab（课程表 / 学习 / 取件 / 生活）；本地优先、不设自建后端，采用 MIT 协议。快递平台中心承自 [nigong-HAUTers](https://github.com/zzhouse666/nigong-HAUTers)（MIT），项目与学校及各平台均无隶属关系。
+面向合肥职业技术学院的非官方 Android 校园助手。当前版本 `0.14.2`，包名 `com.hezhi.assistant`；原生 Kotlin + Jetpack Compose，四个底部 Tab（课程表 / 学习 / 取件 / 生活）；本地优先、不设自建后端，采用 MIT 协议。快递平台中心承自 [nigong-HAUTers](https://github.com/zzhouse666/nigong-HAUTers)（MIT），项目与学校及各平台均无隶属关系。
 
 [![最新版本](https://img.shields.io/github/v/release/zhu-hgx/hezhi-campus-assistant?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=174B8E)](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest)
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white)](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest)
@@ -28,11 +28,11 @@
 
 | 渠道 | 适用网络 | 下载链接 |
 | --- | --- | --- |
-| **GitHub Releases（官方直连）** | 可访问 GitHub 的网络 | [最新版本 v0.14.1](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest) · [全部历史版本](https://github.com/zhu-hgx/hezhi-campus-assistant/releases) |
-| **CDN 主线（gh-proxy.com）** | 国内优先线路 | [下载 v0.14.1 APK](https://gh-proxy.com/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.1/hezhi-assistant-0.14.1.apk) |
-| **亚太加速（gh-proxy.org）** | 海外 / 亚太加速线路 | [下载 v0.14.1 APK](https://gh-proxy.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.1/hezhi-assistant-0.14.1.apk) |
-| **多线备用代理（ghproxy.vip）** | 多线路备用 | [下载 v0.14.1 APK](https://ghproxy.vip/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.1/hezhi-assistant-0.14.1.apk) |
-| **国内备用节点（gh.h233.eu.org）** | 国内备用节点 | [下载 v0.14.1 APK](https://gh.h233.eu.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.1/hezhi-assistant-0.14.1.apk) |
+| **GitHub Releases（官方直连）** | 可访问 GitHub 的网络 | [最新版本 v0.14.2](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest) · [全部历史版本](https://github.com/zhu-hgx/hezhi-campus-assistant/releases) |
+| **CDN 主线（gh-proxy.com）** | 国内优先线路 | [下载 v0.14.2 APK](https://gh-proxy.com/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.2/hezhi-assistant-0.14.2.apk) |
+| **亚太加速（gh-proxy.org）** | 海外 / 亚太加速线路 | [下载 v0.14.2 APK](https://gh-proxy.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.2/hezhi-assistant-0.14.2.apk) |
+| **多线备用代理（ghproxy.vip）** | 多线路备用 | [下载 v0.14.2 APK](https://ghproxy.vip/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.2/hezhi-assistant-0.14.2.apk) |
+| **国内备用节点（gh.h233.eu.org）** | 国内备用节点 | [下载 v0.14.2 APK](https://gh.h233.eu.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.2/hezhi-assistant-0.14.2.apk) |
 
 > 加速线路为第三方公共 GitHub 代理，线路可能随网络环境变化而失效，无法访问时请切换其他线路或使用官方直连。在微信 / QQ 内打开时，请改用系统浏览器下载。当前 Release 使用本机调试密钥签名，便于个人安装和覆盖升级；公开发布前请换成正式签名。主仓库 `dist/` 仅保留最新版，历史 APK 与源码包存放在 Releases。
 
@@ -183,7 +183,7 @@ gradle assembleRelease
 - 依赖仓库在 `settings.gradle.kts` 中默认使用阿里云 Google / Maven 镜像，可自行换回 `google()` / `mavenCentral()`。
 - 本机是 arm64，而 SDK 的 `aapt2` 只有 x86_64；`gradle.properties` 设置了 `android.aapt2FromMavenOverride=/opt/android-sdk/custom-aapt2/aapt2`。普通 x86_64 开发机请删除该行。
 - release 当前使用调试密钥签名，便于个人安装和覆盖升级；公开分发前请替换为正式签名。
-- 单元测试目前 86 项，覆盖课表 OCR/版面解析、真实课表夹具、ML Kit 宽松周次、学期周与按周计算、教务直连协议与学期映射、学习通页面/JSON 解析与通知去重、本地 JSON 持久化、Liquid Glass 底栏引擎、云运动协议、上课时间持久化、每课表作息和通知倒计时时段等；结果与历史证据在 `docs/evidence/`。
+- 单元测试目前 87 项，覆盖课表 OCR/版面解析、真实课表夹具、ML Kit 宽松周次、学期周与按周计算、教务直连协议与学期映射、学习通页面/JSON 解析与通知去重、本地 JSON 持久化、Liquid Glass 底栏引擎、云运动协议、上课时间持久化、每课表作息和通知倒计时时段等；结果与历史证据在 `docs/evidence/`。
 - 构建完成后可在 Android Studio 中运行，或使用 `adb install -r app/build/outputs/apk/debug/app-debug.apk` 安装 Debug 包；Release 产物在 `app/build/outputs/apk/release/`。
 
 **模块与可替换项**
@@ -321,6 +321,14 @@ Liquid Glass 悬浮底栏参考 [Stringers Motion 的 Expo 样例](https://strin
 
 ## 📄 更新日志
 
+### V0.14.2
+
+- **学习通定时通知可靠性**：拉取失败自动重试；部分课程/考试/通知拉取失败时只增不减去重记录，恢复网络后不会把漏掉的待办重复提醒；关闭通知会清理去重记录和已发通知。
+- **通知点击直达**：点击学习通通知进入「学习」页，点击取件码通知进入「取件」页。
+- **通知栏倒计时刷新**：回到 App 前台立即校正通知；上课、下课、课间边界增加独立闹钟，降低流体云停在「正在上课 00:00」的概率；通知图标按类型区分（课程/学习通/取件）。
+- **一卡通付款码安全**：刷新失败立即隐藏旧二维码；付款码弹窗禁止截屏录屏，出示时自动提高屏幕亮度，切到后台隐藏。
+- 单元测试目前 87 项。
+
 ### V0.14.1
 
 - 「更多」菜单新增「官网」和「一键加群」两个入口，点击立即跳转到合职助手官网或抖音交流群。
@@ -351,7 +359,7 @@ Liquid Glass 悬浮底栏参考 [Stringers Motion 的 Expo 样例](https://strin
 - 学号密码直连、网页登录、图片导入和示例导入每次成功都新建独立课表，不合并、不替换已有课表；已有当前课表时不会自动切换。
 - 新增自动检查更新：启动后每天最多读取一次项目 GitHub Pages 的公开 `update.json`，发现新版本弹窗并打开官网下载页；右下角圆钮 →「关于 / 说明」也可手动检查。安装仍由系统安装器确认。
 - 隐私说明补充自动更新检查的网络访问和最小化数据读取说明；升级后首次启动会重新确认。
-- 单元测试目前 73 项，新增课表规则、多课表迁移/持久化和更新清单解析测试。
+- 单元测试目前 73 项。
 
 ### V0.11.0
 
