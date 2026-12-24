@@ -11,7 +11,10 @@ import androidx.core.app.NotificationManagerCompat
 import com.fengkao.timetable.data.pickup.sms.SmsCodeExtractor
 import com.hezhi.assistant.MainActivity
 import com.hezhi.assistant.R
+import com.hezhi.assistant.SettingsKeys
+import com.hezhi.assistant.data.LocalStore
 import com.hezhi.assistant.system.SystemPermissionSupport
+import java.io.File
 
 /**
  * 通知栏识别到新取件码后，再生成一条本应用自己的本地通知。
@@ -24,6 +27,8 @@ object PickupCodeNotifier {
 
     fun notify(context: Context, item: SmsCodeExtractor.SmsPickup) {
         if (!SystemPermissionSupport.notificationsEnabled(context)) return
+        val store = LocalStore(File(context.filesDir, "store"))
+        if (store.loadSetting(SettingsKeys.PICKUP_NOTIFY) == "0") return
         ensureChannel(context)
         val detail = listOf(item.carrier, item.station)
             .filter { it.isNotBlank() }
@@ -73,5 +78,13 @@ object PickupCodeNotifier {
                 },
             )
         }
+    }
+
+    fun cancelAll(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        manager.activeNotifications
+            .filter { it.notification.channelId == CHANNEL_ID }
+            .forEach { runCatching { manager.cancel(it.key, it.id) } }
     }
 }

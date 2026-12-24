@@ -117,7 +117,10 @@ import java.util.Locale
  * 云运动严格只读，用于查看目标次数、合格次数、跑步记录和成绩。
  */
 @Composable
-fun LifeScreen(onOverlayVisibilityChange: (Boolean) -> Unit = {}) {
+fun LifeScreen(
+    onOverlayVisibilityChange: (Boolean) -> Unit = {},
+    campusCardRequestId: Long = 0L,
+) {
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 3 })
     val scope = rememberCoroutineScope()
     val section = pagerState.currentPage
@@ -134,6 +137,13 @@ fun LifeScreen(onOverlayVisibilityChange: (Boolean) -> Unit = {}) {
     }
 
     LaunchedEffect(campusCardOpen) { onOverlayVisibilityChange(campusCardOpen) }
+    LaunchedEffect(campusCardRequestId) {
+        if (campusCardRequestId > 0L) {
+            campusCardClosing = false
+            campusCardOpen = true
+            runCatching { pagerState.scrollToPage(2) }
+        }
+    }
     DisposableEffect(Unit) {
         onDispose { onOverlayVisibilityChange(false) }
     }

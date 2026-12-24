@@ -50,6 +50,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -110,6 +111,9 @@ private val liquidGlassTabs = navItems.map { LiquidGlassTabItem(it.label, it.ico
 /** 通知点击等外部入口请求切换的底部 Tab；id 用于让重复点击同一 Tab 也能重新触发。 */
 data class TabRequest(val tab: Int, val id: Long)
 
+/** 通知/桌面快捷方式/快捷操作中心请求的外部动作。 */
+data class QuickActionRequest(val action: String, val id: Long)
+
 /** Page settle used by both finger release and bottom-tab taps. */
 private val PageSettleSpec = tween<Float>(durationMillis = 300, easing = LinearOutSlowInEasing)
 
@@ -119,6 +123,7 @@ private class JobSlot {
 
 private sealed interface SettingsOverlay {
     data object Menu : SettingsOverlay
+    data object QuickActions : SettingsOverlay
     data object Settings : SettingsOverlay
     data object Widgets : SettingsOverlay
     data object Legal : SettingsOverlay
@@ -156,7 +161,11 @@ private class HardEdgeNestedScrollConnection(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun HezhiApp(viewModel: MainViewModel, tabRequest: TabRequest? = null) {
+fun HezhiApp(
+    viewModel: MainViewModel,
+    tabRequest: TabRequest? = null,
+    quickActionRequest: QuickActionRequest? = null,
+) {
     val legalAccepted by viewModel.legalAccepted.collectAsState()
     if (!legalAccepted) {
         LegalAgreementScreen(onAgree = viewModel::acceptLegalAgreement)
@@ -193,6 +202,7 @@ fun HezhiApp(viewModel: MainViewModel, tabRequest: TabRequest? = null) {
     // pager frames pull the lens back to the old page and replay the slide.
     var tabSwitchTarget by remember { mutableStateOf<Int?>(null) }
     var tabSwitchGeneration by remember { mutableIntStateOf(0) }
+    var campusCardRequestId by remember { mutableLongStateOf(0L) }
     val barSelected = tabSwitchTarget ?: currentIndex
     val barSelectedPosition = tabSwitchTarget?.toFloat() ?: currentPosition
     val lowDevice by viewModel.lowDeviceMode.collectAsState()
@@ -218,6 +228,20 @@ fun HezhiApp(viewModel: MainViewModel, tabRequest: TabRequest? = null) {
     }
     LaunchedEffect(tabRequest?.id) {
         tabRequest?.let { openTab(it.tab) }
+    }
+    val handleQuickAction: (String) -> Unit = { action ->
+        when (action) {
+            "campus_card" -> {
+                campusCardRequestId = System.nanoTime()
+                openTab(3)
+            }
+            "pickup" -> openTab(2)
+            "learning" -> openTab(1)
+            else -> openTab(0)
+        }
+    }
+    LaunchedEffect(quickActionRequest?.id) {
+        quickActionRequest?.let { handleQuickAction(it.action) }
     }
     val message by viewModel.message.collectAsState()
     var timetableOverlayVisible by remember { mutableStateOf(false) }
@@ -278,6 +302,7 @@ fun HezhiApp(viewModel: MainViewModel, tabRequest: TabRequest? = null) {
                 0 -> TimetableScreen(
                     viewModel = viewModel,
                     onOverlayVisibilityChange = { timetableOverlayVisible = it },
+                    onQuickAction = handleQuickAction,
                 )
                 1 -> LearningScreen(viewModel)
                 2 -> PickupScreen(
@@ -286,6 +311,7 @@ fun HezhiApp(viewModel: MainViewModel, tabRequest: TabRequest? = null) {
                 )
                 else -> LifeScreen(
                     onOverlayVisibilityChange = { lifeOverlayVisible = it },
+                    campusCardRequestId = campusCardRequestId,
                 )
             }
         }
@@ -338,7 +364,7 @@ fun HezhiApp(viewModel: MainViewModel, tabRequest: TabRequest? = null) {
                     Text(
                         text = message!!,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White,
+                        color = HezhiColors.Air,
                     )
                 }
             }
@@ -356,8 +382,18 @@ fun HezhiApp(viewModel: MainViewModel, tabRequest: TabRequest? = null) {
                     when (entry.page) {
                         SettingsOverlay.Menu -> SettingsMenuSheet(
                             onDismiss = { closeTopSettingsOverlay() },
+                            onOpenQuickActions = { origin ->
+                                pushSettingsOverlay(SettingsOverlay.QuickActions, origin)
+                            },
                             onOpenSettings = { origin -> pushSettingsOverlay(SettingsOverlay.Settings, origin) },
                             onOpenAbout = { origin -> pushSettingsOverlay(SettingsOverlay.About, origin) },
+                        )
+                        SettingsOverlay.QuickActions -> QuickActionsSheet(
+                            onDismiss = { closeTopSettingsOverlay() },
+                            onAction = { action ->
+                                closeTopSettingsOverlay()
+                                handleQuickAction(action)
+                            },
                         )
                         SettingsOverlay.Settings -> SettingsSheet(
                             viewModel = viewModel,
@@ -404,12 +440,12 @@ private fun GlassBottomBar(
             .clip(shape)
             .background(
                 brush = if (solid) {
-                    Brush.verticalGradient(listOf(Color.White, Color.White))
+                    Brush.verticalGradient(listOf(HezhiColors.Paper, HezhiColors.Paper))
                 } else {
                     Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = 0.88f),
-                            Color.White.copy(alpha = 0.66f),
+                            HezhiColors.Paper.copy(alpha = 0.88f),
+                            HezhiColors.Paper.copy(alpha = 0.66f),
                         )
                     )
                 }
@@ -417,7 +453,7 @@ private fun GlassBottomBar(
             .border(
                 width = 1.dp,
                 brush = Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.98f), Color.White.copy(alpha = 0.30f))
+                    listOf(HezhiColors.Paper.copy(alpha = 0.98f), HezhiColors.Paper.copy(alpha = 0.30f))
                 ),
                 shape = shape,
             )
@@ -500,8 +536,8 @@ private fun SettingsOrb(
             .size(56.dp)
             .then(if (solid) Modifier else Modifier.shadow(12.dp, shape, clip = false))
             .clip(shape)
-            .background(if (solid) Color.White else Color.White.copy(alpha = 0.92f))
-            .border(1.dp, Color.White.copy(alpha = if (solid) 0.4f else 0.9f), shape)
+            .background(if (solid) HezhiColors.Paper else HezhiColors.Paper.copy(alpha = 0.92f))
+            .border(1.dp, HezhiColors.Paper.copy(alpha = if (solid) 0.4f else 0.9f), shape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -517,6 +553,7 @@ private fun SettingsOrb(
 @Composable
 private fun SettingsMenuSheet(
     onDismiss: () -> Unit,
+    onOpenQuickActions: (Offset) -> Unit,
     onOpenSettings: (Offset) -> Unit,
     onOpenAbout: (Offset) -> Unit,
 ) {
@@ -526,6 +563,7 @@ private fun SettingsMenuSheet(
         onClose = onDismiss,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        MenuRow("快捷操作中心", "付款码、取件码、学习待办一键直达", onOpenQuickActions)
         MenuRow("官网", "立即打开合职助手官网与下载页") {
             openExternalLink(context, OfficialLinks.WEBSITE)
         }
@@ -534,6 +572,31 @@ private fun SettingsMenuSheet(
         }
         MenuRow("设置", "低设备模式、小组件与自检诊断", onOpenSettings)
         MenuRow("关于 / 说明", "功能说明与数据保存方式", onOpenAbout)
+    }
+}
+
+@Composable
+private fun QuickActionsSheet(
+    onDismiss: () -> Unit,
+    onAction: (String) -> Unit,
+) {
+    RevealPageScaffold(
+        title = "快捷操作中心",
+        onClose = onDismiss,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        MenuRow("一卡通付款码", "直接打开付款码页（需先登录一卡通）") {
+            onAction("campus_card")
+        }
+        MenuRow("取件码", "查看快递与待取包裹") {
+            onAction("pickup")
+        }
+        MenuRow("学习通待办", "查看作业、考试、签到与通知") {
+            onAction("learning")
+        }
+        MenuRow("今日课程", "返回课程表与今日概览") {
+            onAction("timetable")
+        }
     }
 }
 
@@ -556,7 +619,7 @@ private fun MenuRow(title: String, subtitle: String, onClick: (Offset) -> Unit) 
             .fillMaxWidth()
             .trackOrigin(handle)
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.White)
+            .background(HezhiColors.Paper)
             .clickable { onClick(handle.center()) }
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {

@@ -293,7 +293,7 @@ private fun IdentityBarcodeCard(
         onClick = onOpen,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        color = Color.White,
+        color = HezhiColors.Paper,
         border = BorderStroke(1.dp, HezhiPageTokens.Border),
     ) {
         Column(
@@ -308,7 +308,7 @@ private fun IdentityBarcodeCard(
                     Surface(
                         onClick = { onSelect(platform) },
                         shape = RoundedCornerShape(50),
-                        color = if (isSelected) HezhiPageTokens.PrimaryButton else Color(0xFFF0F2F6),
+                        color = if (isSelected) HezhiPageTokens.PrimaryButton else HezhiColors.Tile,
                         contentColor = if (isSelected) Color.White else HezhiColors.Titanium,
                     ) {
                         Text(

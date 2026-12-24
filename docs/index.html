@@ -10,7 +10,7 @@
   <script>
     /* 所有可配置信息集中在这里；缺失的链接、群号、邮箱保持 TODO。 */
     const APP_CONFIG = {
-      version: "0.14.2",
+      version: "0.15.0",
       apkSize: "约 59.6 MB",
       defaultTheme: "dark",
       repoUrl: "https://github.com/zhu-hgx/hezhi-campus-assistant",
@@ -25,7 +25,7 @@
           name: "GitHub Releases",
           domain: "github.com",
           desc: "官方发布页 · 当前可用",
-          url: "https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.2/hezhi-assistant-0.14.2.apk",
+          url: "https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.15.0/hezhi-assistant-0.15.0.apk",
           available: true
         },
         {
@@ -33,7 +33,7 @@
           name: "CDN 主线",
           domain: "gh-proxy.com",
           desc: "国内加速线路 · 当前可用",
-          url: "https://gh-proxy.com/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.2/hezhi-assistant-0.14.2.apk",
+          url: "https://gh-proxy.com/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.15.0/hezhi-assistant-0.15.0.apk",
           available: true
         },
         {
@@ -41,7 +41,7 @@
           name: "亚太加速",
           domain: "gh-proxy.org",
           desc: "海外 / 亚太加速线路 · 当前可用",
-          url: "https://gh-proxy.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.2/hezhi-assistant-0.14.2.apk",
+          url: "https://gh-proxy.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.15.0/hezhi-assistant-0.15.0.apk",
           available: true
         },
         {
@@ -49,7 +49,7 @@
           name: "多线备用代理",
           domain: "ghproxy.vip",
           desc: "多线路备用 · 当前可用",
-          url: "https://ghproxy.vip/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.2/hezhi-assistant-0.14.2.apk",
+          url: "https://ghproxy.vip/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.15.0/hezhi-assistant-0.15.0.apk",
           available: true
         },
         {
@@ -57,18 +57,19 @@
           name: "国内备用节点",
           domain: "gh.h233.eu.org",
           desc: "国内备用节点 · 当前可用",
-          url: "https://gh.h233.eu.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.2/hezhi-assistant-0.14.2.apk",
+          url: "https://gh.h233.eu.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.15.0/hezhi-assistant-0.15.0.apk",
           available: true
         }
       ],
       changelog: [
         {
-          version: "0.14.2",
+          version: "0.15.0",
           items: [
-            "学习通定时通知更可靠：拉取失败自动重试，部分拉取失败时保留原有去重记录，避免恢复网络后重复提醒；关闭通知会清理去重记录与旧通知。",
-            "点击学习通通知直接进入「学习」页，点击取件码通知直接进入「取件」页。",
-            "通知栏倒计时回到前台立即校正，并为上课、下课、课间边界增加独立闹钟；通知图标按课程、学习通、取件区分。",
-            "一卡通付款码安全加固：刷新失败立即隐藏旧码，弹窗禁止截屏录屏，出示时自动提高亮度，切到后台隐藏。"
+            "新增快捷操作中心：付款码、取件码、学习通待办和今日课程一键直达；长按桌面应用图标也可使用这些快捷方式。",
+            "课程表顶部新增可折叠「今日概览」，显示今日课程、下一节、学习通待办数量和快捷操作；可在设置中关闭。",
+            "新增深色模式与主题强调色（默认蓝 / 玉绿 / 琥珀），低设备模式和外观设置统一收进设置页。",
+            "设置页集中管理课前提醒、通知栏实时活动、学习通通知和取件码通知开关。",
+            "继续包含 0.14.2 的学习通通知可靠性、通知点击直达、倒计时刷新和付款码安全优化。"
           ]
         }
       ],
@@ -2088,6 +2089,20 @@
             </div>
             <h3>银通物联原生付款码</h3>
             <p>二维码支付改为 App 内原生付款码，登录后每 30 秒刷新；密码不保存，登录凭证使用 Android Keystore 加密保存。</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg>
+            </div>
+            <h3>今日概览与快捷操作中心</h3>
+            <p>课程表顶部可折叠查看今日课程、下一节和学习通待办；付款码、取件码、学习待办一键直达，长按应用图标也能使用桌面快捷方式。</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg class="icon" aria-hidden="true"><use href="#i-moon"></use></svg>
+            </div>
+            <h3>深色模式与个性化设置</h3>
+            <p>支持深色模式、默认蓝 / 玉绿 / 琥珀三种主题强调色、低设备模式；设置页统一管理外观、通知提醒和今日概览显示。</p>
           </article>
         </div>
       </section>

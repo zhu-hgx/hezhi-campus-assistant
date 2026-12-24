@@ -218,9 +218,9 @@ fun LiquidGlassFloatingTabBar(
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = 0.78f),
-                            Color.White.copy(alpha = 0.52f),
-                            Color(0xFFF2F7FC).copy(alpha = 0.46f),
+                            HezhiColors.Paper.copy(alpha = 0.78f),
+                            HezhiColors.Paper.copy(alpha = 0.52f),
+                            HezhiColors.Paper.copy(alpha = 0.46f),
                         ),
                     ),
                 ),
@@ -366,8 +366,8 @@ private fun DrawScope.drawLiquidGlass(
         drawRoundRect(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = 0.34f),
-                    Color.White.copy(alpha = 0.04f),
+                    HezhiColors.Paper.copy(alpha = 0.34f),
+                    HezhiColors.Paper.copy(alpha = 0.04f),
                     Color.Transparent,
                 ),
                 startY = barY,
@@ -381,7 +381,7 @@ private fun DrawScope.drawLiquidGlass(
             brush = Brush.linearGradient(
                 colors = listOf(
                     Color.Transparent,
-                    Color.White.copy(alpha = 0.24f),
+                    HezhiColors.Paper.copy(alpha = 0.24f),
                     Color.Transparent,
                 ),
                 start = Offset(barX + barW * 0.12f, barY),
@@ -405,9 +405,9 @@ private fun DrawScope.drawLiquidGlass(
     drawRoundRect(
         brush = Brush.verticalGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.96f),
-                Color.White.copy(alpha = 0.30f),
-                Color.White.copy(alpha = 0.58f),
+                HezhiColors.Paper.copy(alpha = 0.96f),
+                HezhiColors.Paper.copy(alpha = 0.30f),
+                HezhiColors.Paper.copy(alpha = 0.58f),
             ),
             startY = barY,
             endY = barY + barH,
@@ -451,8 +451,8 @@ private fun DrawScope.drawLiquidGlass(
         drawRoundRect(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = 0.66f * restAlpha),
-                    Color.White.copy(alpha = 0.32f * restAlpha),
+                    HezhiColors.Paper.copy(alpha = 0.66f * restAlpha),
+                    HezhiColors.Paper.copy(alpha = 0.32f * restAlpha),
                 ),
                 startY = lensTop,
                 endY = lensTop + lensHeight,
@@ -464,8 +464,8 @@ private fun DrawScope.drawLiquidGlass(
         drawRoundRect(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = 0.88f * restAlpha),
-                    Color.White.copy(alpha = 0.30f * restAlpha),
+                    HezhiColors.Paper.copy(alpha = 0.88f * restAlpha),
+                    HezhiColors.Paper.copy(alpha = 0.30f * restAlpha),
                 ),
                 startY = lensTop,
                 endY = lensTop + lensHeight,
@@ -517,7 +517,7 @@ private fun DrawScope.drawLiquidGlass(
             cornerRadius = CornerRadius(lensRadius),
         )
         clipPath(lensPath) {
-            drawRect(Color.White.copy(alpha = 0.08f * lensAlpha))
+            drawRect(HezhiColors.Paper.copy(alpha = 0.08f * lensAlpha))
             withTransform({
                 scale(scaleX = magnify, scaleY = magnify, pivot = Offset(lensCenterX, lensCenterY))
             }) {
@@ -538,8 +538,8 @@ private fun DrawScope.drawLiquidGlass(
             drawRoundRect(
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = 0.22f * lensAlpha),
-                        Color.White.copy(alpha = 0.03f * lensAlpha),
+                        HezhiColors.Paper.copy(alpha = 0.22f * lensAlpha),
+                        HezhiColors.Paper.copy(alpha = 0.03f * lensAlpha),
                     ),
                     start = Offset(lensLeft, lensTop),
                     end = Offset(lensLeft + lensWidth, lensTop + lensHeight),
@@ -551,7 +551,7 @@ private fun DrawScope.drawLiquidGlass(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = 0.42f * lensAlpha),
+                        HezhiColors.Paper.copy(alpha = 0.42f * lensAlpha),
                         Color.Transparent,
                     ),
                     center = Offset(lensLeft + lensWidth * 0.34f, lensTop + lensHeight * 0.16f),
@@ -581,9 +581,9 @@ private fun DrawScope.drawLiquidGlass(
         drawRoundRect(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = 0.94f * lensAlpha),
-                    Color.White.copy(alpha = 0.32f * lensAlpha),
-                    Color.White.copy(alpha = 0.74f * lensAlpha),
+                    HezhiColors.Paper.copy(alpha = 0.94f * lensAlpha),
+                    HezhiColors.Paper.copy(alpha = 0.32f * lensAlpha),
+                    HezhiColors.Paper.copy(alpha = 0.74f * lensAlpha),
                 ),
                 startY = lensTop,
                 endY = lensTop + lensHeight,
@@ -610,7 +610,7 @@ private fun DrawScope.drawLiquidField(layout: LiquidGlassLayout, engine: LiquidG
             colors = listOf(
                 Color.Transparent,
                 GlassBlue.copy(alpha = 0.34f),
-                Color.White.copy(alpha = 0.06f),
+                HezhiColors.Paper.copy(alpha = 0.06f),
                 GlassMint.copy(alpha = 0.31f),
                 GlassWarm.copy(alpha = 0.26f),
             ),
@@ -660,7 +660,7 @@ private fun DrawScope.drawLiquidField(layout: LiquidGlassLayout, engine: LiquidG
     val highlightRadius = h * 0.78f
     drawCircle(
         brush = Brush.radialGradient(
-            colors = listOf(Color.White.copy(alpha = 0.55f), Color.Transparent),
+            colors = listOf(HezhiColors.Paper.copy(alpha = 0.55f), Color.Transparent),
             center = highlightCenter,
             radius = highlightRadius,
         ),

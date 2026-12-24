@@ -641,9 +641,9 @@ private fun SoftPillButton(
         shape = RoundedCornerShape(50),
         contentPadding = PaddingValues(horizontal = 15.dp, vertical = 0.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = Color.White,
+            containerColor = HezhiColors.Paper,
             contentColor = HezhiColors.Ink,
-            disabledContainerColor = Color.White,
+            disabledContainerColor = HezhiColors.Paper,
             disabledContentColor = HezhiColors.Titanium2,
         ),
         elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp),

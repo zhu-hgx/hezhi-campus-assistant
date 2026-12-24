@@ -133,9 +133,9 @@ private fun CourseRow(
     val ended = state == CourseTimeState.ENDED
     val ongoing = state == CourseTimeState.ONGOING
     val background = when {
-        ended -> Color(0xFFF1F2F4)
+        ended -> HezhiColors.Tile
         ongoing -> palette.background.copy(alpha = 0.55f)
-        else -> Color.White
+        else -> HezhiColors.Paper
     }
     val textColor = if (ended) HezhiColors.Titanium2 else HezhiColors.Ink
     val subColor = if (ended) HezhiColors.Titanium2 else HezhiColors.Titanium

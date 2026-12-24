@@ -89,7 +89,7 @@ fun UpdateAvailableDialog(
                 Text("稍后", color = HezhiColors.Titanium)
             }
         },
-        containerColor = androidx.compose.ui.graphics.Color.White,
+        containerColor = HezhiColors.Paper,
     )
 }
 

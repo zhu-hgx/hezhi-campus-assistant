@@ -306,7 +306,7 @@ fun CalloutBox(
         CalloutTone.Error -> HezhiColors.Ember
     }
     val background = when (tone) {
-        CalloutTone.Info -> Color.White.copy(alpha = 0.55f)
+        CalloutTone.Info -> HezhiColors.Paper.copy(alpha = 0.55f)
         CalloutTone.Success -> HezhiColors.JadeWash
         CalloutTone.Warning -> HezhiColors.AmberWash
         CalloutTone.Error -> HezhiColors.EmberWash

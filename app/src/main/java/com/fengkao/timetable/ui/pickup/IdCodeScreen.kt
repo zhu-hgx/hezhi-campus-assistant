@@ -83,6 +83,7 @@ import com.fengkao.timetable.ui.theme.InkDark
 import com.fengkao.timetable.ui.theme.InkGray
 import com.fengkao.timetable.ui.theme.InkMid
 import com.fengkao.timetable.ui.theme.glassRim
+import com.hezhi.assistant.ui.theme.HezhiPageTokens
 
 /** 从 Compose Context 找到宿主 Activity（全屏亮码改横屏/亮度用） */
 fun android.content.Context.findActivity(): android.app.Activity? {
@@ -279,7 +280,7 @@ fun IdCodeScreen(
                                 .clickable { fullscreen = true },
                             shape = MaterialTheme.shapes.large,
                             elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                            colors = CardDefaults.cardColors(containerColor = CardWhite),
                         ) {
                             Column(
                                 Modifier
@@ -326,7 +327,7 @@ fun IdCodeScreen(
                                     CountdownBadge(vm)
                                     Box(
                                         Modifier
-                                            .background(Color(0xFFF1F0F8), RoundedCornerShape(50))
+                                            .background(HezhiPageTokens.SurfaceVariant, RoundedCornerShape(50))
                                             .padding(horizontal = 12.dp, vertical = 5.dp),
                                     ) {
                                         Text(
@@ -487,7 +488,7 @@ fun IdCodeScreen(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(Color.White)
+                    .background(CardWhite)
                     .pointerInput(Unit) { detectTapGestures(onTap = { fullscreen = false }) },
                 contentAlignment = Alignment.Center,
             ) {
@@ -550,7 +551,7 @@ private fun CountdownBadge(vm: IdCodeViewModel) {
     sec?.let {
         Box(
             Modifier
-                .background(Color(0xFFF1F0F8), RoundedCornerShape(50))
+                .background(HezhiPageTokens.SurfaceVariant, RoundedCornerShape(50))
                 .padding(horizontal = 12.dp, vertical = 5.dp),
         ) {
             Text(

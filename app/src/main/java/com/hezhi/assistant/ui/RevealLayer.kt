@@ -38,6 +38,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.hezhi.assistant.ui.theme.HezhiColors
 import com.hezhi.assistant.ui.theme.LocalLowDeviceMode
 import kotlin.math.sqrt
 
@@ -172,7 +173,7 @@ fun RevealLayer(
                                 RevealPlacement.Full -> Modifier
                                 RevealPlacement.Dialog -> Modifier
                                     .clip(shape)
-                                    .background(Color.White)
+                                    .background(HezhiColors.Paper)
                             },
                         )
                         .onSizeChanged {

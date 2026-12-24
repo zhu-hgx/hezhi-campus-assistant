@@ -1150,7 +1150,7 @@ private fun AcademicWebScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.White.copy(alpha = 0.94f)),
+                        .background(HezhiColors.Paper.copy(alpha = 0.94f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {

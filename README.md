@@ -6,7 +6,7 @@
 
 **把合职的每一天，装进这一个 App**
 
-面向合肥职业技术学院的非官方 Android 校园助手。当前版本 `0.14.2`，包名 `com.hezhi.assistant`；原生 Kotlin + Jetpack Compose，四个底部 Tab（课程表 / 学习 / 取件 / 生活）；本地优先、不设自建后端，采用 MIT 协议。快递平台中心承自 [nigong-HAUTers](https://github.com/zzhouse666/nigong-HAUTers)（MIT），项目与学校及各平台均无隶属关系。
+面向合肥职业技术学院的非官方 Android 校园助手。当前版本 `0.15.0`，包名 `com.hezhi.assistant`；原生 Kotlin + Jetpack Compose，四个底部 Tab（课程表 / 学习 / 取件 / 生活）；本地优先、不设自建后端，采用 MIT 协议。快递平台中心承自 [nigong-HAUTers](https://github.com/zzhouse666/nigong-HAUTers)（MIT），项目与学校及各平台均无隶属关系。
 
 [![最新版本](https://img.shields.io/github/v/release/zhu-hgx/hezhi-campus-assistant?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=174B8E)](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest)
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white)](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest)
@@ -28,11 +28,11 @@
 
 | 渠道 | 适用网络 | 下载链接 |
 | --- | --- | --- |
-| **GitHub Releases（官方直连）** | 可访问 GitHub 的网络 | [最新版本 v0.14.2](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest) · [全部历史版本](https://github.com/zhu-hgx/hezhi-campus-assistant/releases) |
-| **CDN 主线（gh-proxy.com）** | 国内优先线路 | [下载 v0.14.2 APK](https://gh-proxy.com/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.2/hezhi-assistant-0.14.2.apk) |
-| **亚太加速（gh-proxy.org）** | 海外 / 亚太加速线路 | [下载 v0.14.2 APK](https://gh-proxy.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.2/hezhi-assistant-0.14.2.apk) |
-| **多线备用代理（ghproxy.vip）** | 多线路备用 | [下载 v0.14.2 APK](https://ghproxy.vip/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.2/hezhi-assistant-0.14.2.apk) |
-| **国内备用节点（gh.h233.eu.org）** | 国内备用节点 | [下载 v0.14.2 APK](https://gh.h233.eu.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.14.2/hezhi-assistant-0.14.2.apk) |
+| **GitHub Releases（官方直连）** | 可访问 GitHub 的网络 | [最新版本 v0.15.0](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest) · [全部历史版本](https://github.com/zhu-hgx/hezhi-campus-assistant/releases) |
+| **CDN 主线（gh-proxy.com）** | 国内优先线路 | [下载 v0.15.0 APK](https://gh-proxy.com/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.15.0/hezhi-assistant-0.15.0.apk) |
+| **亚太加速（gh-proxy.org）** | 海外 / 亚太加速线路 | [下载 v0.15.0 APK](https://gh-proxy.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.15.0/hezhi-assistant-0.15.0.apk) |
+| **多线备用代理（ghproxy.vip）** | 多线路备用 | [下载 v0.15.0 APK](https://ghproxy.vip/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.15.0/hezhi-assistant-0.15.0.apk) |
+| **国内备用节点（gh.h233.eu.org）** | 国内备用节点 | [下载 v0.15.0 APK](https://gh.h233.eu.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.15.0/hezhi-assistant-0.15.0.apk) |
 
 > 加速线路为第三方公共 GitHub 代理，线路可能随网络环境变化而失效，无法访问时请切换其他线路或使用官方直连。在微信 / QQ 内打开时，请改用系统浏览器下载。当前 Release 使用本机调试密钥签名，便于个人安装和覆盖升级；公开发布前请换成正式签名。主仓库 `dist/` 仅保留最新版，历史 APK 与源码包存放在 Releases。
 
@@ -142,7 +142,10 @@
 
 ### 🧰 其他工具
 
-- **更多入口**：右下角圆钮 →「更多」中提供「官网」和「一键加群」按钮，点击立即跳转到系统浏览器 / 抖音；同页也可进入「设置」和「关于 / 说明」。
+- **更多入口**：右下角圆钮 →「更多」中提供「快捷操作中心」「官网」和「一键加群」按钮，点击立即跳转到系统浏览器 / 抖音；同页也可进入「设置」和「关于 / 说明」。
+- **快捷操作中心**：集中提供「一卡通付款码」「取件码」「学习通待办」「今日课程」四个入口；长按桌面应用图标也会出现相同快捷方式。
+- **今日概览**：课程表顶部可折叠卡片显示今日课程数量、下一节或正在上的课、学习通待办数量和常用快捷操作；可在设置 → 外观与个性化中关闭。
+- **外观与通知设置**：支持深色模式、主题强调色（默认蓝 / 玉绿 / 琥珀）、低设备模式、今日概览开关；通知与提醒集中管理课前提醒、通知栏实时活动、学习通通知和取件码通知。
 - **自动检查更新**：进入主界面后每天最多自动读取一次项目 GitHub Pages 上的公开 `update.json`（`https://zhu-hgx.github.io/hezhi-campus-assistant/update.json`），按 `versionCode` 判断是否有新版本；请求不携带账号、课程、会话或设备标识。发现新版本会弹窗展示更新说明，确认后打开官网下载页，由你选择线路下载 APK 并交给系统安装器确认；不会自动下载或静默安装。也可以在右下角圆钮 →「关于 / 说明」中手动检查。
 - **桌面小组件**：首次设置和设置页都提供添加课表 2×2 / 4×2 小组件的入口，带实时预览；使用系统原生添加，并针对 MIUI / HyperOS、ColorOS、OriginOS / Funtouch OS、MagicOS、HarmonyOS / EMUI、One UI 等桌面准备对应的权限或手动添加指引。
 - **一键诊断**：任意页右上角 `i` →「关于」→「一键诊断」，收集应用版本/versionCode、设备与 Android 版本、系统 WebView 提供方版本、各模块登录态和网络可达性。
@@ -320,6 +323,15 @@ Liquid Glass 悬浮底栏参考 [Stringers Motion 的 Expo 样例](https://strin
 <a id="changelog"></a>
 
 ## 📄 更新日志
+
+### V0.15.0
+
+- **快捷操作中心**：右下角圆钮 →「更多」新增「快捷操作中心」，付款码、取件码、学习通待办和今日课程一键直达；支持长按桌面应用图标使用「今日课程 / 一卡通付款码 / 取件码 / 学习通待办」快捷方式。
+- **今日概览**：课程表顶部新增可折叠卡片，显示今日课程数量、下一节课、学习通待办数量，并提供付款码、取件码、学习待办快捷按钮；可在设置中关闭。
+- **深色模式**：设置页新增深色模式，全局背景、卡片、文字和底栏同步切换，系统状态栏/导航栏图标颜色自动适配。
+- **个性化设置**：新增主题强调色（默认蓝 / 玉绿 / 琥珀），用于主按钮与选中标签；低设备模式、今日概览显示开关统一收进设置页。
+- **通知统一管理**：设置页集中管理课前上课提醒、通知栏实时活动、学习通新待办通知和取件码本地通知。
+- 单元测试目前 87 项。
 
 ### V0.14.2
 

@@ -308,7 +308,7 @@ private fun DayTimeline(
                 .fillMaxWidth()
                 .height(42.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(Color(0xFFF5F6F8)),
+                .background(HezhiColors.Tile),
         ) {
             val width = constraints.maxWidth.toFloat()
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -317,7 +317,7 @@ private fun DayTimeline(
                 for (hour in startHour..endHour) {
                     val x = (hour - startHour) * 60f / totalMinutes * size.width
                     drawLine(
-                        color = Color(0xFFE3E6EC),
+                        color = HezhiColors.Hairline,
                         start = Offset(x, 0f),
                         end = Offset(x, h),
                         strokeWidth = 1f,

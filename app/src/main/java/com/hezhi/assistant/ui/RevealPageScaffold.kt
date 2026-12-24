@@ -30,7 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.hezhi.assistant.ui.theme.HezhiColors
 
-private val RevealPageBackground = Color(0xFFF7F8FA)
+private val RevealPageBackground: Color get() = HezhiColors.Air
 
 /**
  * 全屏二级/三级页通用结构：固定顶栏（标题 + 关闭 ×）不参与滚动，内容区独立滚动。

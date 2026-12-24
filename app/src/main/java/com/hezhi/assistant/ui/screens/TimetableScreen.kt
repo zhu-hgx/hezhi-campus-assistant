@@ -135,6 +135,7 @@ import com.hezhi.assistant.ui.rememberOriginHandle
 import com.hezhi.assistant.ui.trackOrigin
 import com.hezhi.assistant.ui.TagChip
 import com.hezhi.assistant.ui.TodayCoursesCard
+import com.hezhi.assistant.ui.TodayOverviewCard
 import com.hezhi.assistant.ui.WheelTimePicker
 import com.hezhi.assistant.ui.coursePalette
 import com.hezhi.assistant.ui.theme.HezhiColors
@@ -248,8 +249,11 @@ private fun liveActivitySettingsIntent(context: Context, issue: LiveActivityIssu
 fun TimetableScreen(
     viewModel: MainViewModel,
     onOverlayVisibilityChange: (Boolean) -> Unit = {},
+    onQuickAction: (String) -> Unit = {},
 ) {
     val courses by viewModel.courses.collectAsState()
+    val learningTasks by viewModel.learningTasks.collectAsState()
+    val showOverview by viewModel.showOverview.collectAsState()
     val timetables by viewModel.timetables.collectAsState()
     val importing by viewModel.importing.collectAsState()
     val importSheet by viewModel.importSheet.collectAsState()
@@ -562,6 +566,17 @@ fun TimetableScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(HezhiPageTokens.ItemSpacing),
         ) {
+        if (showOverview) {
+            item {
+                TodayOverviewCard(
+                    courses = courses,
+                    semesterStart = semesterStart,
+                    periods = periodTimes,
+                    learningPending = learningTasks.count { !it.completed },
+                    onQuickAction = onQuickAction,
+                )
+            }
+        }
         if (courses.isEmpty()) {
             item {
                 EmptyStateCard(
@@ -1008,7 +1023,7 @@ private fun CourseActionSheet(
         ActionRow("学号密码获取课表", "直接登录学校系统；每次成功读取都新建独立课表", onDirectSync)
         ActionRow("网页登录获取课表", "打开学校统一身份认证页面；每次成功读取都新建独立课表（备用）", onSync)
         Column(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(HezhiColors.Paper),
         ) {
             ActionRow("图片导入", "从相册选择课表图片，识别后新建独立课表", onImport)
             val sampleOrigin = rememberOriginHandle()
@@ -1065,7 +1080,7 @@ private fun MinuteInputRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.White)
+            .background(HezhiColors.Paper)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1101,7 +1116,7 @@ private fun SwitchRow(title: String, subtitle: String, checked: Boolean, onChang
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(androidx.compose.ui.graphics.Color.White)
+            .background(HezhiColors.Paper)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1121,7 +1136,7 @@ private fun ActionRow(title: String, subtitle: String, onClick: (Offset) -> Unit
             .fillMaxWidth()
             .trackOrigin(handle)
             .clip(RoundedCornerShape(16.dp))
-            .background(androidx.compose.ui.graphics.Color.White)
+            .background(HezhiColors.Paper)
             .clickable { onClick(handle.center()) }
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
@@ -1202,7 +1217,7 @@ private fun PeriodEditorSheet(
                         .trackOrigin(handle)
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color.White)
+                        .background(HezhiColors.Paper)
                         .clickable { onEditPeriod(period.period, handle.center()) }
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1311,7 +1326,7 @@ private fun RuleTimeField(label: String, hour: Int, minute: Int, onChanged: (Int
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color.White)
+                .background(HezhiColors.Paper)
                 .border(1.dp, HezhiColors.Hairline, RoundedCornerShape(12.dp))
                 .clickable {
                     draftHour = hour

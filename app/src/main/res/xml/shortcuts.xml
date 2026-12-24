@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="today"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_today"
+        android:shortcutLongLabel="@string/shortcut_today">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.hezhi.assistant"
+            android:targetClass="com.hezhi.assistant.MainActivity">
+            <extra android:name="open_tab" android:value="0" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="campus_card"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_campus_card"
+        android:shortcutLongLabel="@string/shortcut_campus_card">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.hezhi.assistant"
+            android:targetClass="com.hezhi.assistant.MainActivity">
+            <extra android:name="open_tab" android:value="3" />
+            <extra android:name="quick_action" android:value="campus_card" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="pickup"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_pickup"
+        android:shortcutLongLabel="@string/shortcut_pickup">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.hezhi.assistant"
+            android:targetClass="com.hezhi.assistant.MainActivity">
+            <extra android:name="open_tab" android:value="2" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="learning"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_learning"
+        android:shortcutLongLabel="@string/shortcut_learning">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.hezhi.assistant"
+            android:targetClass="com.hezhi.assistant.MainActivity">
+            <extra android:name="open_tab" android:value="1" />
+        </intent>
+    </shortcut>
+</shortcuts>

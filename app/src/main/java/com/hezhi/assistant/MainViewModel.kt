@@ -36,6 +36,8 @@ import com.hezhi.assistant.selftest.SelfTestReport
 import com.hezhi.assistant.selftest.SelfTestRunner
 import com.hezhi.assistant.timetable.TimetableImportOutcome
 import com.hezhi.assistant.timetable.TimetableImporter
+import com.hezhi.assistant.ui.theme.AccentStyle
+import com.hezhi.assistant.ui.theme.HezhiAppearance
 import com.hezhi.assistant.update.AppUpdateInfo
 import com.hezhi.assistant.update.UpdateChecker
 import kotlinx.coroutines.Dispatchers
@@ -124,6 +126,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _lowDeviceMode = MutableStateFlow(store.loadSetting(KEY_LOW_DEVICE) == "1")
     val lowDeviceMode: StateFlow<Boolean> = _lowDeviceMode.asStateFlow()
+
+    private val _darkMode = MutableStateFlow(store.loadSetting(SettingsKeys.DARK_MODE) == "1")
+    val darkMode: StateFlow<Boolean> = _darkMode.asStateFlow()
+
+    private val _accentStyle = MutableStateFlow(
+        runCatching {
+            AccentStyle.valueOf(store.loadSetting(SettingsKeys.ACCENT) ?: AccentStyle.Blue.name)
+        }.getOrDefault(AccentStyle.Blue),
+    )
+    val accentStyle: StateFlow<AccentStyle> = _accentStyle.asStateFlow()
+
+    private val _showOverview = MutableStateFlow(store.loadSetting(SettingsKeys.SHOW_OVERVIEW) != "0")
+    val showOverview: StateFlow<Boolean> = _showOverview.asStateFlow()
+
+    private val _pickupNotify = MutableStateFlow(store.loadSetting(SettingsKeys.PICKUP_NOTIFY) != "0")
+    val pickupNotifyEnabled: StateFlow<Boolean> = _pickupNotify.asStateFlow()
 
     private val _classRemind = MutableStateFlow(store.loadSetting(KEY_REMIND) == "1")
     val classRemindEnabled: StateFlow<Boolean> = _classRemind.asStateFlow()
@@ -722,6 +740,31 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         store.saveSetting(KEY_COUNTDOWN, if (enabled) "1" else "0")
         _countdown.value = enabled
         com.hezhi.assistant.notify.ClassReminders.rescheduleSoon(context)
+    }
+
+    fun setDarkMode(enabled: Boolean) {
+        store.saveSetting(SettingsKeys.DARK_MODE, if (enabled) "1" else "0")
+        _darkMode.value = enabled
+        HezhiAppearance.darkMode = enabled
+    }
+
+    fun setAccentStyle(style: AccentStyle) {
+        store.saveSetting(SettingsKeys.ACCENT, style.name)
+        _accentStyle.value = style
+        HezhiAppearance.accent = style
+    }
+
+    fun setShowOverview(enabled: Boolean) {
+        store.saveSetting(SettingsKeys.SHOW_OVERVIEW, if (enabled) "1" else "0")
+        _showOverview.value = enabled
+    }
+
+    fun setPickupNotifyEnabled(enabled: Boolean) {
+        store.saveSetting(SettingsKeys.PICKUP_NOTIFY, if (enabled) "1" else "0")
+        _pickupNotify.value = enabled
+        if (!enabled) {
+            runCatching { com.hezhi.assistant.notify.PickupCodeNotifier.cancelAll(context) }
+        }
     }
 
     fun testIslandNotification() {

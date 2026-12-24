@@ -16,20 +16,32 @@ val LocalLowDeviceMode = compositionLocalOf { false }
 
 object HezhiPageTokens {
     // ---- 颜色 ----
-    val PageBackground = HezhiColors.Air
-    val CardBackground = Color.White
-    val PrimaryText = HezhiColors.Ink
-    val SecondaryText = HezhiColors.Titanium
-    val Border = HezhiColors.Hairline
-    val SurfaceVariant = HezhiColors.Tile
-    val PrimaryButton = Color(0xFF174B8E)
-    val PrimaryButtonContent = Color.White
-    val PrimaryButtonContainer = Color(0xFFE8EDF4)
-    val DisabledButton = Color(0xFFB9C3D6)
-    val DisabledButtonContent = Color(0xCCFFFFFF)
-    val Error = HezhiColors.Ember
-    val ErrorContainer = Color(0xFFFDE8E7)
-    val OnErrorContainer = Color(0xFFB3261E)
+    private val dark: Boolean get() = HezhiAppearance.darkMode
+
+    val PageBackground: Color get() = HezhiColors.Air
+    val CardBackground: Color get() = HezhiColors.Paper
+    val PrimaryText: Color get() = HezhiColors.Ink
+    val SecondaryText: Color get() = HezhiColors.Titanium
+    val Border: Color get() = HezhiColors.Hairline
+    val SurfaceVariant: Color get() = HezhiColors.Tile
+    val PrimaryButton: Color
+        get() = when (HezhiAppearance.accent) {
+            AccentStyle.Blue -> if (dark) Color(0xFF4F8FE0) else Color(0xFF174B8E)
+            AccentStyle.Jade -> if (dark) Color(0xFF2AAE80) else Color(0xFF167A58)
+            AccentStyle.Amber -> if (dark) Color(0xFFC08A1E) else Color(0xFF9A6800)
+        }
+    val PrimaryButtonContent: Color get() = Color.White
+    val PrimaryButtonContainer: Color
+        get() = when (HezhiAppearance.accent) {
+            AccentStyle.Blue -> if (dark) Color(0xFF1A2B42) else Color(0xFFE8EDF4)
+            AccentStyle.Jade -> if (dark) Color(0xFF12291F) else Color(0xFFE1F2EA)
+            AccentStyle.Amber -> if (dark) Color(0xFF2B2414) else Color(0xFFF7EEDB)
+        }
+    val DisabledButton: Color get() = if (dark) Color(0xFF3A3F4A) else Color(0xFFB9C3D6)
+    val DisabledButtonContent: Color get() = Color(0xCCFFFFFF)
+    val Error: Color get() = HezhiColors.Ember
+    val ErrorContainer: Color get() = if (dark) Color(0xFF2B1612) else Color(0xFFFDE8E7)
+    val OnErrorContainer: Color get() = if (dark) Color(0xFFFF8A5B) else Color(0xFFB3261E)
 
     // ---- 形状 / 间距 ----
     val CardShape = RoundedCornerShape(18.dp)

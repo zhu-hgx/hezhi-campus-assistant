@@ -7,4 +7,8 @@
     <string name="widget_2x2_description">下节课、时间地点与明日预告</string>
     <string name="widget_4x2_label">课表 4×2</string>
     <string name="widget_4x2_description">双行查看近期课程、节次地点与明日预告</string>
+    <string name="shortcut_today">今日课程</string>
+    <string name="shortcut_campus_card">一卡通付款码</string>
+    <string name="shortcut_pickup">取件码</string>
+    <string name="shortcut_learning">学习通待办</string>
 </resources>

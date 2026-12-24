@@ -41,13 +41,14 @@ import com.hezhi.assistant.timetable.PeriodRule
 import com.hezhi.assistant.timetable.PeriodTime
 import com.hezhi.assistant.ui.coursePalette
 import com.hezhi.assistant.ui.rememberOriginHandle
+import com.hezhi.assistant.ui.theme.HezhiAppearance
 import com.hezhi.assistant.ui.theme.HezhiColors
 import com.hezhi.assistant.ui.trackOrigin
 import java.time.LocalDate
 
 private val WEEKDAY_LABELS = listOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")
-private val EMPTY_CELL = Color(0xFFF2F4F7)
-private val SEPARATOR_BG = Color(0xFFE9EDF3)
+private val EMPTY_CELL: Color get() = if (HezhiAppearance.darkMode) Color(0xFF1B1F27) else Color(0xFFF2F4F7)
+private val SEPARATOR_BG: Color get() = if (HezhiAppearance.darkMode) Color(0xFF232833) else Color(0xFFE9EDF3)
 
 private data class Separator(val afterPeriod: Int, val label: String)
 
@@ -265,8 +266,8 @@ private fun EmptyGridCell(
             .clip(RoundedCornerShape(10.dp))
             .background(
                 when {
-                    selected -> Color(0xFFDDEBFF)
-                    highlighted -> Color(0xFFE4F1EF)
+                    selected -> if (HezhiAppearance.darkMode) Color(0xFF243A56) else Color(0xFFDDEBFF)
+                    highlighted -> if (HezhiAppearance.darkMode) Color(0xFF17332D) else Color(0xFFE4F1EF)
                     else -> EMPTY_CELL
                 }
             )
