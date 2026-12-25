@@ -140,6 +140,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _showOverview = MutableStateFlow(store.loadSetting(SettingsKeys.SHOW_OVERVIEW) != "0")
     val showOverview: StateFlow<Boolean> = _showOverview.asStateFlow()
 
+    private val _avatarPath = MutableStateFlow(store.loadSetting(SettingsKeys.AVATAR_PATH).orEmpty())
+    val avatarPath: StateFlow<String> = _avatarPath.asStateFlow()
+
     private val _pickupNotify = MutableStateFlow(store.loadSetting(SettingsKeys.PICKUP_NOTIFY) != "0")
     val pickupNotifyEnabled: StateFlow<Boolean> = _pickupNotify.asStateFlow()
 
@@ -757,6 +760,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setShowOverview(enabled: Boolean) {
         store.saveSetting(SettingsKeys.SHOW_OVERVIEW, if (enabled) "1" else "0")
         _showOverview.value = enabled
+    }
+
+    fun setAvatarPath(path: String) {
+        val old = _avatarPath.value
+        store.saveSetting(SettingsKeys.AVATAR_PATH, path)
+        _avatarPath.value = path
+        if (old.isNotBlank() && old != path) {
+            runCatching { File(old).delete() }
+        }
     }
 
     fun setPickupNotifyEnabled(enabled: Boolean) {

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="wg_glass_bg">#E61A2333</color>
+    <color name="wg_glass_stroke">#33FFFFFF</color>
+    <color name="wg_slot_bg">#FF202B3B</color>
+    <color name="wg_slot_stroke">#FF304056</color>
+    <color name="wg_text1">#FFF0F5FF</color>
+    <color name="wg_text2">#FFB7C8DD</color>
+    <color name="wg_text3">#FF8FA3BA</color>
+    <color name="wg_bar_0">#3B82F6</color>
+    <color name="wg_bar_1">#2DB8A8</color>
+    <color name="wg_bar_2">#F59E0B</color>
+    <color name="wg_bar_3">#EC4899</color>
+    <color name="wg_bar_4">#22C55E</color>
+    <color name="wg_bar_5">#8B5CF6</color>
+</resources>

@@ -48,8 +48,13 @@ class PangguaiViewModel(application: Application) : AndroidViewModel(application
     )
     val state: StateFlow<PangguaiUiState> = _state.asStateFlow()
 
-    init {
-        if (repository.isLoggedIn) refresh()
+    private var lastRefreshAt = 0L
+
+    /** 进入「生活」页时才刷新，并做 60 秒节流，避免 App 启动时后台请求。 */
+    fun refreshIfStale() {
+        if (!repository.isLoggedIn) return
+        if (System.currentTimeMillis() - lastRefreshAt < 60_000L) return
+        refresh()
     }
 
     fun sendCode(phone: String) {
@@ -113,6 +118,7 @@ class PangguaiViewModel(application: Application) : AndroidViewModel(application
                         devices = devices,
                         refreshing = false,
                     )
+                    lastRefreshAt = System.currentTimeMillis()
                 }
                 .onFailure { fail(it, refreshing = false) }
         }

@@ -1,8 +1,31 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// 正式发布签名：keystore.properties（不提交）或环境变量 HEZHI_KEYSTORE_*。
+// 未配置时继续使用调试签名，保证本机测试包可直接覆盖旧版本安装。
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+if (keystorePropertiesFile.exists()) {
+    FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
+}
+val releaseStorePath = keystoreProperties.getProperty("storeFile")
+    ?: System.getenv("HEZHI_KEYSTORE_PATH")
+val releaseStorePassword = keystoreProperties.getProperty("storePassword")
+    ?: System.getenv("HEZHI_KEYSTORE_PASSWORD")
+val releaseKeyAlias = keystoreProperties.getProperty("keyAlias")
+    ?: System.getenv("HEZHI_KEY_ALIAS")
+val releaseKeyPassword = keystoreProperties.getProperty("keyPassword")
+    ?: System.getenv("HEZHI_KEY_PASSWORD")
+val hasReleaseSigning = !releaseStorePath.isNullOrBlank() &&
+    !releaseStorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
 
 android {
     namespace = "com.hezhi.assistant"
@@ -12,16 +35,31 @@ android {
         applicationId = "com.hezhi.assistant"
         minSdk = 26
         targetSdk = 36
-        versionCode = 58
-        versionName = "0.15.0"
+        versionCode = 69
+        versionName = "1.0.0"
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(releaseStorePath!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // 本机个人安装包：使用 Android 调试密钥签名，便于直接安装与后续覆盖升级。
-            // 若要上架应用商店，请换成你自己的正式签名。
-            signingConfig = signingConfigs.getByName("debug")
+            // 配置了 keystore.properties / HEZHI_KEYSTORE_* 时使用正式签名；
+            // 否则继续使用调试签名，便于本机测试包覆盖安装。
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

@@ -245,7 +245,7 @@ private fun PageTopBar(
 }
 
 private enum class TimetableSort(val label: String) {
-    CURRENT("当前优先"),
+    ORIGINAL("默认顺序"),
     RECENT("最近获取"),
     NAME("名称排序"),
 }
@@ -256,11 +256,12 @@ internal fun TimetableManagePage(
     timetables: List<Timetable>,
     onBack: () -> Unit,
     onEdit: (Timetable, Offset) -> Unit,
-    onSetCurrent: (Timetable) -> Unit,
+    onSetCurrent: (Timetable, Offset) -> Unit,
+    onSetSemester: (Timetable, Offset) -> Unit,
     onRename: (Timetable, String) -> String?,
     onDelete: (Timetable) -> Unit,
 ) {
-    var sort by rememberSaveable { mutableStateOf(TimetableSort.CURRENT.name) }
+    var sort by rememberSaveable { mutableStateOf(TimetableSort.ORIGINAL.name) }
     var sourceFilter by rememberSaveable { mutableStateOf("all") }
     var menuOpen by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<Timetable?>(null) }
@@ -270,10 +271,9 @@ internal fun TimetableManagePage(
     val listState = rememberLazyListState()
     val visible = remember(timetables, sort, sourceFilter) {
         val base = timetables.filter { sourceFilter == "all" || it.source == sourceFilter }
-        when (TimetableSort.valueOf(sort)) {
-            TimetableSort.CURRENT -> base.sortedWith(
-                compareByDescending<Timetable> { it.isCurrent }.thenByDescending { it.createdAt }
-            )
+        val sortMode = runCatching { TimetableSort.valueOf(sort) }.getOrDefault(TimetableSort.ORIGINAL)
+        when (sortMode) {
+            TimetableSort.ORIGINAL -> base
             TimetableSort.RECENT -> base.sortedByDescending { it.createdAt }
             TimetableSort.NAME -> base.sortedBy { it.name }
         }
@@ -346,6 +346,12 @@ internal fun TimetableManagePage(
                 }
             },
         )
+        Text(
+            text = "提示：点击每张课表右上角「⋮」可修改开学时间、重命名或删除；首次切换到未设置开学日期的课表时会提示设置。",
+            style = MaterialTheme.typography.bodySmall,
+            color = HezhiColors.Titanium2,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+        )
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -377,6 +383,7 @@ internal fun TimetableManagePage(
                         timetable = table,
                         onEdit = onEdit,
                         onSetCurrent = onSetCurrent,
+                        onSetSemester = onSetSemester,
                         onRename = { target ->
                             renameTarget = target
                             renameText = target.name
@@ -488,15 +495,19 @@ private fun MenuOption(
 private fun TimetableManageCard(
     timetable: Timetable,
     onEdit: (Timetable, Offset) -> Unit,
-    onSetCurrent: (Timetable) -> Unit,
+    onSetCurrent: (Timetable, Offset) -> Unit,
+    onSetSemester: (Timetable, Offset) -> Unit,
     onRename: (Timetable) -> Unit,
     onDelete: (Timetable) -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val editHandle = rememberOriginHandle()
+    val setCurrentHandle = rememberOriginHandle()
+    val menuHandle = rememberOriginHandle()
     GlassCard(
         shape = RoundedCornerShape(24.dp),
         contentPadding = PaddingValues(16.dp),
+        containerColor = if (timetable.isCurrent) HezhiPageTokens.PrimaryButtonContainer else HezhiColors.Paper,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -512,9 +523,12 @@ private fun TimetableManageCard(
             if (timetable.isCurrent) {
                 CurrentBadge()
             } else {
-                SetCurrentButton(onClick = { onSetCurrent(timetable) })
+                SetCurrentButton(
+                    onClick = { onSetCurrent(timetable, setCurrentHandle.center()) },
+                    modifier = Modifier.trackOrigin(setCurrentHandle),
+                )
             }
-            Box {
+            Box(modifier = Modifier.trackOrigin(menuHandle)) {
                 IconButton(
                     onClick = { menuOpen = true },
                     modifier = Modifier.size(34.dp),
@@ -529,6 +543,18 @@ private fun TimetableManageCard(
                     expanded = menuOpen,
                     onDismissRequest = { menuOpen = false },
                 ) {
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                if (timetable.isCurrent) "修改当前课表开学时间"
+                                else "设为当前并修改开学时间",
+                            )
+                        },
+                        onClick = {
+                            menuOpen = false
+                            onSetSemester(timetable, menuHandle.center())
+                        },
+                    )
                     DropdownMenuItem(
                         text = { Text("重命名") },
                         onClick = {
@@ -585,9 +611,12 @@ private fun CurrentBadge() {
 }
 
 @Composable
-private fun SetCurrentButton(onClick: () -> Unit) {
+private fun SetCurrentButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .clip(RoundedCornerShape(50))
             .background(HezhiPageTokens.PrimaryButtonContainer)
             .clickable(onClick = onClick)

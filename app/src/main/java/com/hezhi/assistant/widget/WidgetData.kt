@@ -47,6 +47,7 @@ data class WidgetDayBoard(
 data class WidgetSnapshot(
     val board: WidgetDayBoard,
     val refreshMinutes: Int = 30,
+    val todayTotal: Int = 0,
 )
 
 object WidgetData {
@@ -105,6 +106,7 @@ object WidgetData {
         return WidgetSnapshot(
             board = WidgetDayBoard("今天 / 周五", "今天 / 周五", "第 16 周", courses, ""),
             refreshMinutes = 30,
+            todayTotal = courses.size,
         )
     }
 
@@ -157,6 +159,7 @@ object WidgetData {
             return WidgetSnapshot(
                 board = WidgetDayBoard("今天 / $shortToday", "今天 / $shortToday", "第${week}周", remaining, ""),
                 refreshMinutes = refresh,
+                todayTotal = todayCourses.size,
             )
         }
         val tomorrow = today.plusDays(1)
@@ -169,12 +172,14 @@ object WidgetData {
             return WidgetSnapshot(
                 board = WidgetDayBoard("明天课程预告 / $wShort", "明天预告 / $wShort", "第${tomorrowWeek}周", tomorrowCourses, ""),
                 refreshMinutes = 30,
+                todayTotal = todayCourses.size,
             )
         }
         val emptyText = if (todayCourses.isNotEmpty()) "今日课程已上完" else if (week == null) "当前不在教学周" else "今日暂无课程"
         return WidgetSnapshot(
             board = WidgetDayBoard("今天 / $shortToday", "今天 / $shortToday", if (week != null) "第${week}周" else "", emptyList(), emptyText),
             refreshMinutes = 30,
+            todayTotal = todayCourses.size,
         )
     }
 

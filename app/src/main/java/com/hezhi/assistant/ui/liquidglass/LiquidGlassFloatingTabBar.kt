@@ -116,12 +116,12 @@ fun LiquidGlassFloatingTabBar(
     selectedPosition: Float = selected.toFloat(),
     followPagerPosition: Boolean = true,
 ) {
-    require(items.size == 4) { "LiquidGlassFloatingTabBar currently expects four tabs" }
+    require(items.isNotEmpty()) { "LiquidGlassFloatingTabBar requires at least one tab" }
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val view = LocalView.current
     val labelMeasure = rememberTextMeasurer()
-    val engine = remember { LiquidGlassEngine(initialSelected = selected, autoMode = autoDemo) }
+    val engine = remember(items.size) { LiquidGlassEngine(initialSelected = selected, autoMode = autoDemo, tabCount = items.size) }
     val frameTick = remember { mutableIntStateOf(0) }
     val runner = remember { FrameRunner() }
     val latestOnSelect = rememberUpdatedState(onSelect)
@@ -238,7 +238,7 @@ fun LiquidGlassFloatingTabBar(
                 barW = size.width,
                 barH = BarHeight.toPx(),
                 tabPad = tabPadPx,
-                tabW = (size.width - tabPadPx * 2f) / 4f,
+                tabW = (size.width - tabPadPx * 2f) / items.size,
             )
             drawLiquidGlass(
                 engine = engine,
@@ -266,7 +266,7 @@ fun LiquidGlassFloatingTabBar(
                         barW = size.width.toFloat(),
                         barH = barH,
                         tabPad = tabPad,
-                        tabW = (size.width - tabPad * 2f) / 4f,
+                        tabW = (size.width - tabPad * 2f) / items.size,
                     )
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
@@ -298,7 +298,7 @@ fun LiquidGlassFloatingTabBar(
                     }
                 },
         ) {
-            // Invisible semantics targets: TalkBack gets four proper tab nodes while the
+            // Invisible semantics targets: TalkBack gets one proper tab node per item while the
             // actual drawing and drag physics stay on the canvas above/below.
             Row(
                 modifier = Modifier
@@ -481,7 +481,7 @@ private fun DrawScope.drawLiquidGlass(
     clipRect(
         left = barX + layout.tabPad,
         top = barY,
-        right = barX + layout.tabPad + layout.tabW * 4f,
+        right = barX + layout.tabPad + layout.tabW * iconPainters.size,
         bottom = barY + barH,
     ) {
         drawTabContents(

@@ -60,6 +60,7 @@ import com.hezhi.assistant.ui.GlassSurface
 import com.hezhi.assistant.ui.HezhiPrimaryButton
 import com.hezhi.assistant.ui.HezhiTextField
 import com.hezhi.assistant.ui.TagChip
+import com.hezhi.assistant.ui.theme.HezhiAppearance
 import com.hezhi.assistant.ui.theme.HezhiColors
 import com.hezhi.assistant.ui.theme.HezhiPageTokens
 import com.hezhi.assistant.ui.theme.HezhiTheme
@@ -75,9 +76,18 @@ import java.util.Locale
 class AcademicCenterActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val darkBars = HezhiAppearance.darkMode
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
+            statusBarStyle = if (darkBars) {
+                SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+            },
+            navigationBarStyle = if (darkBars) {
+                SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+            },
         )
         setContent {
             HezhiTheme {

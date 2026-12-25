@@ -430,13 +430,17 @@ private fun CourseBlock(
     onClick: (Offset) -> Unit,
 ) {
     val palette = coursePalette(course)
+    val dark = HezhiAppearance.darkMode
+    val blockBackground = if (dark) androidx.compose.ui.graphics.lerp(palette.background, Color(0xFF10151D), 0.78f) else palette.background
+    val blockAccent = if (dark) androidx.compose.ui.graphics.lerp(palette.accent, Color.White, 0.45f) else palette.accent
+    val blockBorder = if (dark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.7f)
     val handle = rememberOriginHandle()
     BoxWithConstraints(
         modifier = modifier
             .trackOrigin(handle)
             .clip(RoundedCornerShape(12.dp))
-            .background(palette.background)
-            .border(0.5.dp, Color.White.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
+            .background(blockBackground)
+            .border(0.5.dp, blockBorder, RoundedCornerShape(12.dp))
             .clickable { onClick(handle.center()) }
             .padding(horizontal = 5.dp, vertical = 4.dp),
     ) {
@@ -444,7 +448,7 @@ private fun CourseBlock(
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = course.name,
-                color = palette.accent,
+                color = blockAccent,
                 fontSize = nameSize,
                 fontWeight = FontWeight.SemiBold,
                 lineHeight = (nameSize.value * 1.15f).sp,

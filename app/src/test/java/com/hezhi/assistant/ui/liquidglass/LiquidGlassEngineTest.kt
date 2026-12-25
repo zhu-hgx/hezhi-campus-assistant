@@ -78,6 +78,23 @@ class LiquidGlassEngineTest {
     }
 
     @Test
+    fun fiveTabBarCanTrackAndSelectTheLastTab() {
+        val layout = LiquidGlassLayout(
+            barX = 0f, barY = 0f, barW = 400f, barH = 64f,
+            tabPad = 6f, tabW = (400f - 2f * 6f) / 5f,
+        )
+        val engine = LiquidGlassEngine(initialSelected = 0, tabCount = 5)
+        engine.track(4.2f)
+        assertEquals(4, engine.selected)
+        assertEquals(4f, engine.selx, 0.001f)
+        engine.touchDown(layout, layout.tabPad + layout.tabW * 4.5f, 32f)
+        assertEquals(4f, engine.selt, 0.001f)
+        engine.touchMove(layout, layout.tabPad + layout.tabW * 4.9f)
+        assertTrue(engine.touchUp())
+        assertEquals(4, engine.selected)
+    }
+
+    @Test
     fun autoDemoUsesTheReferenceLoopAndStopsForTouches() {
         val engine = LiquidGlassEngine(initialSelected = 0, autoMode = true)
         engine.update(0.1f)

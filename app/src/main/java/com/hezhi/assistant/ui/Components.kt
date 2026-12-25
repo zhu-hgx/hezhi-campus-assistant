@@ -61,6 +61,7 @@ fun GlassSurface(
     modifier: Modifier = Modifier,
     shape: Shape = HezhiPageTokens.CardShape,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    containerColor: Color = HezhiPageTokens.CardBackground,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val low = LocalLowDeviceMode.current
@@ -71,8 +72,8 @@ fun GlassSurface(
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        HezhiPageTokens.CardBackground,
-                        HezhiPageTokens.CardBackground,
+                        containerColor,
+                        containerColor,
                     )
                 )
             )
@@ -91,12 +92,14 @@ fun GlassCard(
     modifier: Modifier = Modifier,
     shape: Shape = HezhiPageTokens.CardShape,
     contentPadding: PaddingValues = PaddingValues(18.dp),
+    containerColor: Color = HezhiPageTokens.CardBackground,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     GlassSurface(
         modifier = modifier,
         shape = shape,
         contentPadding = contentPadding,
+        containerColor = containerColor,
     ) {
         Column(content = content)
     }

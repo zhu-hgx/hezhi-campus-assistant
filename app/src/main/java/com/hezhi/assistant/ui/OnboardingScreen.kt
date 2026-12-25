@@ -523,7 +523,7 @@ private fun GuidePreferences(
 ) {
     Text("学期与作息", style = MaterialTheme.typography.headlineMedium, color = HezhiColors.Ink, fontWeight = FontWeight.SemiBold)
     Spacer(Modifier.height(8.dp))
-    Text("这些都可以跳过，之后可在「+ → 修改开学日期」里补填开学日期，在课表左侧节次里设置上课时间。", style = MaterialTheme.typography.bodyMedium, color = HezhiColors.Titanium)
+    Text("这些都可以跳过，之后可在「+ → 课表管理」里修改当前课表开学时间，在课表左侧节次里设置上课时间。", style = MaterialTheme.typography.bodyMedium, color = HezhiColors.Titanium)
     Spacer(Modifier.height(14.dp))
     Text(
         "当前学期：${AcademicDefaults.currentTerm().label}（按日期自动推断，后续可在课程表教务同步确认）",
@@ -570,7 +570,7 @@ private fun GuideWidgets() {
     )
     Spacer(Modifier.height(8.dp))
     Text(
-        "把课表 4×2 或 2×2 小部件放到桌面，下课抬头就能看到接下来要上的课；今日课程上完后会自动预告明日课程。",
+        "把常用功能 4×2、课表 4×2 或 2×2 小部件放到桌面；常用功能里可直接打开二维码支付、洗衣机扫码和身份码。",
         style = MaterialTheme.typography.bodyLarge,
         color = HezhiColors.Titanium,
     )

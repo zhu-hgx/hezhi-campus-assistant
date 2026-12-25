@@ -6,7 +6,7 @@
 
 **把合职的每一天，装进这一个 App**
 
-面向合肥职业技术学院的非官方 Android 校园助手。当前版本 `0.15.0`，包名 `com.hezhi.assistant`；原生 Kotlin + Jetpack Compose，四个底部 Tab（课程表 / 学习 / 取件 / 生活）；本地优先、不设自建后端，采用 MIT 协议。快递平台中心承自 [nigong-HAUTers](https://github.com/zzhouse666/nigong-HAUTers)（MIT），项目与学校及各平台均无隶属关系。
+面向合肥职业技术学院的非官方 Android 校园助手。当前版本 `1.0.0`，包名 `com.hezhi.assistant`；原生 Kotlin + Jetpack Compose，五个底部 Tab（课程表 / 学习 / 取件 / 生活 / 我的）；本地优先、不设自建后端，采用 MIT 协议。快递平台中心承自 [nigong-HAUTers](https://github.com/zzhouse666/nigong-HAUTers)（MIT），项目与学校及各平台均无隶属关系。
 
 [![最新版本](https://img.shields.io/github/v/release/zhu-hgx/hezhi-campus-assistant?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=174B8E)](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest)
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white)](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest)
@@ -28,11 +28,11 @@
 
 | 渠道 | 适用网络 | 下载链接 |
 | --- | --- | --- |
-| **GitHub Releases（官方直连）** | 可访问 GitHub 的网络 | [最新版本 v0.15.0](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest) · [全部历史版本](https://github.com/zhu-hgx/hezhi-campus-assistant/releases) |
-| **CDN 主线（gh-proxy.com）** | 国内优先线路 | [下载 v0.15.0 APK](https://gh-proxy.com/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.15.0/hezhi-assistant-0.15.0.apk) |
-| **亚太加速（gh-proxy.org）** | 海外 / 亚太加速线路 | [下载 v0.15.0 APK](https://gh-proxy.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.15.0/hezhi-assistant-0.15.0.apk) |
-| **多线备用代理（ghproxy.vip）** | 多线路备用 | [下载 v0.15.0 APK](https://ghproxy.vip/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.15.0/hezhi-assistant-0.15.0.apk) |
-| **国内备用节点（gh.h233.eu.org）** | 国内备用节点 | [下载 v0.15.0 APK](https://gh.h233.eu.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v0.15.0/hezhi-assistant-0.15.0.apk) |
+| **GitHub Releases（官方直连）** | 可访问 GitHub 的网络 | [最新版本 v1.0.0](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/latest) · [全部历史版本](https://github.com/zhu-hgx/hezhi-campus-assistant/releases) |
+| **CDN 主线（gh-proxy.com）** | 国内优先线路 | [下载 v1.0.0 APK](https://gh-proxy.com/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v1.0.0/hezhi-assistant-1.0.0.apk) |
+| **亚太加速（gh-proxy.org）** | 海外 / 亚太加速线路 | [下载 v1.0.0 APK](https://gh-proxy.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v1.0.0/hezhi-assistant-1.0.0.apk) |
+| **多线备用代理（ghproxy.vip）** | 多线路备用 | [下载 v1.0.0 APK](https://ghproxy.vip/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v1.0.0/hezhi-assistant-1.0.0.apk) |
+| **国内备用节点（gh.h233.eu.org）** | 国内备用节点 | [下载 v1.0.0 APK](https://gh.h233.eu.org/https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v1.0.0/hezhi-assistant-1.0.0.apk) |
 
 > 加速线路为第三方公共 GitHub 代理，线路可能随网络环境变化而失效，无法访问时请切换其他线路或使用官方直连。在微信 / QQ 内打开时，请改用系统浏览器下载。当前 Release 使用本机调试密钥签名，便于个人安装和覆盖升级；公开发布前请换成正式签名。主仓库 `dist/` 仅保留最新版，历史 APK 与源码包存放在 Releases。
 
@@ -56,7 +56,7 @@
   - 网页登录页读取失败或字段有偏差时，会在 `Download/DSH-Go/` 保存页面结构快照（去掉脚本、隐藏字段值和查询参数值）；文件只在本机、不联网、可删除。直连失败时可在课程操作页或直连弹窗改用网页登录入口。
   - **边界**：教务读取不会提交选课、退课、成绩修改等写操作，不伪造课程；专业管理系统与参考项目 `zfnew` 的新版正方接口不同。
 - **教务中心（正方接口版）**：复用网页登录的教务会话查询成绩、考试安排、调课消息、空闲教室，全部只读；本校当前是「专业管理系统」，这组查询尚未适配，进入后会显示官方系统页面并提示暂不支持。
-- **课表管理**：课程操作页的「课表管理」会展示全部课表，支持按当前/名称/最近获取排序，按来源筛选；卡片显示课表名称、当前标记、开学日期和总周数，可切换当前、重命名、删除（二次确认），也提供暂未开放的「新建课表」占位入口。删除当前课表时会自动选择剩余课表中最新的一张作为当前。
+- **课表管理**：课程操作页的「课表管理」会展示全部课表，支持按默认顺序/名称/最近获取排序，按来源筛选；卡片显示课表名称、当前标记、开学日期和总周数，可切换当前、重命名、修改开学时间、删除（二次确认），也提供暂未开放的「新建课表」占位入口。切换当前课表不会改变列表顺序，只会高亮当前卡片；删除当前课表时会自动选择剩余课表中最新的一张作为当前。获取课表（教务同步或图片导入）成功后会自动进入课表管理；首次切换到未设置开学日期的课表会提示设置。
 - **每张课表独立作息**：每张课表各自保存一套上课时间与课间规则，切换当前课表会自动应用对应作息；旧版全局作息会迁移到已有课表，新建课表固定使用默认作息。上课时间入口不再放在「课程操作」里，改为在课表左侧点击节次打开。
 - **周网格编辑**：从课表管理点「编辑」进入该课表的周网格。顶部显示课表名、共 N 周和上一周/下一周切换；左侧是节次与上下课时间，表头为周一至周日（周末可按设置隐藏），保留午休/晚休分隔。点击空白格会先显示蓝色「＋」，再次点击进入新建课程；点击已有课程块会打开底部课程详情，详情右上角仍有「＋」添加入口；点击左侧节次打开上课时间设置，时间按上下滚轮选择。
 - **课程表单与课程字段**：新建/编辑课程支持名称、多个上课时间段、上课周数、背景色、教室、教师、校区和来源；表单顶部为「取消 / 完成」，未填名称时不能完成。保存前会校验名称、结束节次不早于开始节次、周次格式、同课程内时间段重叠，以及与同一课表中其他课程的周次/节次冲突；取消不会写入，保存后会同步刷新当前课表、主屏、日历、小组件和课前提醒。
@@ -142,12 +142,13 @@
 
 ### 🧰 其他工具
 
-- **更多入口**：右下角圆钮 →「更多」中提供「快捷操作中心」「官网」和「一键加群」按钮，点击立即跳转到系统浏览器 / 抖音；同页也可进入「设置」和「关于 / 说明」。
-- **快捷操作中心**：集中提供「一卡通付款码」「取件码」「学习通待办」「今日课程」四个入口；长按桌面应用图标也会出现相同快捷方式。
-- **今日概览**：课程表顶部可折叠卡片显示今日课程数量、下一节或正在上的课、学习通待办数量和常用快捷操作；可在设置 → 外观与个性化中关闭。
+- **我的入口**：底部导航「我的」提供账号卡片、快捷操作中心、官网、一键加群、桌面小组件、设置和关于 / 说明；账号昵称自动读取学习通或一卡通姓名首字生成「X同学」，支持点击头像自定义并保存在本机。
+- **快捷操作中心**：集中提供「一卡通付款码」「取件码」「洗衣机扫码」「身份码」「学习通待办」「今日课程」入口；长按桌面应用图标也会出现相同快捷方式。
+- **课程表首页**：新增「日程 / 周表」双视图。日程页包含日期条、下一节课主卡（倒计时、时间、教室、校园插画）、四个快捷入口和当天课程列表，已结束课程自动折叠；可在设置中关闭概览区域。
 - **外观与通知设置**：支持深色模式、主题强调色（默认蓝 / 玉绿 / 琥珀）、低设备模式、今日概览开关；通知与提醒集中管理课前提醒、通知栏实时活动、学习通通知和取件码通知。
-- **自动检查更新**：进入主界面后每天最多自动读取一次项目 GitHub Pages 上的公开 `update.json`（`https://zhu-hgx.github.io/hezhi-campus-assistant/update.json`），按 `versionCode` 判断是否有新版本；请求不携带账号、课程、会话或设备标识。发现新版本会弹窗展示更新说明，确认后打开官网下载页，由你选择线路下载 APK 并交给系统安装器确认；不会自动下载或静默安装。也可以在右下角圆钮 →「关于 / 说明」中手动检查。
-- **桌面小组件**：首次设置和设置页都提供添加课表 2×2 / 4×2 小组件的入口，带实时预览；使用系统原生添加，并针对 MIUI / HyperOS、ColorOS、OriginOS / Funtouch OS、MagicOS、HarmonyOS / EMUI、One UI 等桌面准备对应的权限或手动添加指引。
+- **自动检查更新**：进入主界面后每天最多自动读取一次项目 GitHub Pages 上的公开 `update.json`（`https://zhu-hgx.github.io/hezhi-campus-assistant/update.json`），按 `versionCode` 判断是否有新版本；请求不携带账号、课程、会话或设备标识。发现新版本会弹窗展示更新说明，确认后打开官网下载页，由你选择线路下载 APK 并交给系统安装器确认；不会自动下载或静默安装。也可以在底部导航「我的」→「关于 / 说明」中手动检查。
+- **桌面小组件**：首次设置和设置页提供「常用功能 4×2」（二维码支付、洗衣机扫码、身份码、取件码）、课表 2×2 / 4×2、下一节课 2×1、今日概览 4×1 的实时预览与原生添加；常用功能小组件支持系统深色配色，并针对 MIUI / HyperOS、ColorOS、OriginOS / Funtouch OS、MagicOS、HarmonyOS / EMUI、One UI 等桌面准备对应指引。
+- **宣传视频**：20 秒抖音竖屏卡点版展示课表、学习通、取件码与校园生活，可在 [GitHub Release](https://github.com/zhu-hgx/hezhi-campus-assistant/releases/download/v1.0.0/hezhi-promo-1.0.0.mp4) 查看。
 - **一键诊断**：任意页右上角 `i` →「关于」→「一键诊断」，收集应用版本/versionCode、设备与 Android 版本、系统 WebView 提供方版本、各模块登录态和网络可达性。
   - 显示学习通 Cookie 数量/登录 Cookie，以及教务、胖乖生活、云运动会话是否存在；只显示“已登录/未登录”和脱敏手机号/学号，不显示 token。
   - 并行探测基础网络、`i.chaoxing.com`、`notice.chaoxing.com`、`mooc1-api.chaoxing.com`、`userapi.qiekj.com`、`sports.aiyyd.com:8000` 的可达性。
@@ -186,7 +187,7 @@ gradle assembleRelease
 - 依赖仓库在 `settings.gradle.kts` 中默认使用阿里云 Google / Maven 镜像，可自行换回 `google()` / `mavenCentral()`。
 - 本机是 arm64，而 SDK 的 `aapt2` 只有 x86_64；`gradle.properties` 设置了 `android.aapt2FromMavenOverride=/opt/android-sdk/custom-aapt2/aapt2`。普通 x86_64 开发机请删除该行。
 - release 当前使用调试密钥签名，便于个人安装和覆盖升级；公开分发前请替换为正式签名。
-- 单元测试目前 87 项，覆盖课表 OCR/版面解析、真实课表夹具、ML Kit 宽松周次、学期周与按周计算、教务直连协议与学期映射、学习通页面/JSON 解析与通知去重、本地 JSON 持久化、Liquid Glass 底栏引擎、云运动协议、上课时间持久化、每课表作息和通知倒计时时段等；结果与历史证据在 `docs/evidence/`。
+- 单元测试目前 90 项，覆盖课表 OCR/版面解析、真实课表夹具、ML Kit 宽松周次、学期周与按周计算、教务直连协议与学期映射、学习通页面/JSON 解析与通知去重、本地 JSON 持久化、Liquid Glass 底栏引擎、云运动协议、上课时间持久化、每课表作息和通知倒计时时段等；结果与历史证据在 `docs/evidence/`。
 - 构建完成后可在 Android Studio 中运行，或使用 `adb install -r app/build/outputs/apk/debug/app-debug.apk` 安装 Debug 包；Release 产物在 `app/build/outputs/apk/release/`。
 
 **模块与可替换项**
@@ -323,6 +324,19 @@ Liquid Glass 悬浮底栏参考 [Stringers Motion 的 Expo 样例](https://strin
 <a id="changelog"></a>
 
 ## 📄 更新日志
+
+### V1.0.0
+
+- **课程表首页改版**：新增「日程 / 周表」切换；日程页提供日期条、下一节课主卡（倒计时、时间、教室与校园插画）、付款码 / 取件码 / 洗衣扫码 / 学习待办快捷入口，以及当天课程列表，已结束课程自动折叠。
+- **桌面小组件扩展**：新增「常用功能 4×2」「下一节课 2×1」「今日概览 4×1」；常用功能小组件提供二维码支付、洗衣机扫码、身份码和取件码，并支持系统深色配色。
+- **「我的」与账号**：底部导航新增「我的」，替代原右下角更多圆钮；自动读取学习通或一卡通姓名首字生成「X同学」，支持自定义头像并保存在本机。
+- **课表管理增强**：获取课表后自动进入课表管理；首次切换到未设置开学日期的课表会提示设置；每张课表右上角「⋮」可修改开学时间；切换当前课表保持列表顺序不变并高亮当前卡片。
+- **动画与交互修复**：日程 / 周表切换采用与生活页一致的 300ms 横向滑动动画；取消取件页「快递 / 身份码」左右滑动；修复五项底栏启动闪退。
+- **快捷入口增强**：长按桌面应用图标的四个快捷方式增加彩色图标；快捷操作中心补充「洗衣机扫码」「身份码」，并修复跳转后菜单残留。
+- **深色与外观修复**：修复深色模式下付款码弹窗和课程格对比度；二级页面状态栏随应用深色模式切换；设置页主题强调色改为带色块选项。
+- **性能与省电**：今日概览仅在前台刷新；胖乖生活与云运动改为进入生活页才刷新，并做 60 秒节流。
+- **发布体系**：支持通过 `keystore.properties` 或环境变量配置正式签名，新增 `docs/RELEASE.md`。
+- 单元测试目前 90 项。
 
 ### V0.15.0
 

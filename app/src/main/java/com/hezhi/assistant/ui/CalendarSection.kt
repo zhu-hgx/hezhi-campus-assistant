@@ -183,8 +183,9 @@ fun CalendarSection(
         ) {
             Text(
                 text = buildString {
-                    if (selectedDate == today) append("今天 ")
-                    append("${selectedDate.monthValue}月${selectedDate.dayOfMonth}日 · $lunarText · 今日安排")
+                    if (selectedDate == today) append("今天")
+                    else append("${selectedDate.monthValue}月${selectedDate.dayOfMonth}日")
+                    append(" · $lunarText · ${if (selectedDate == today) "今日安排" else "当天安排"}")
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = HezhiColors.Titanium,

@@ -134,7 +134,11 @@ private fun CourseRow(
     val ongoing = state == CourseTimeState.ONGOING
     val background = when {
         ended -> HezhiColors.Tile
-        ongoing -> palette.background.copy(alpha = 0.55f)
+        ongoing -> {
+            val dark = com.hezhi.assistant.ui.theme.HezhiAppearance.darkMode
+            if (dark) androidx.compose.ui.graphics.lerp(palette.background, androidx.compose.ui.graphics.Color(0xFF10151D), 0.72f)
+            else palette.background.copy(alpha = 0.55f)
+        }
         else -> HezhiColors.Paper
     }
     val textColor = if (ended) HezhiColors.Titanium2 else HezhiColors.Ink

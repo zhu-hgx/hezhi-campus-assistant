@@ -48,8 +48,13 @@ class YunSportViewModel(application: Application) : AndroidViewModel(application
     )
     val state: StateFlow<YunSportUiState> = _state.asStateFlow()
 
-    init {
-        if (repository.isLoggedIn) refresh()
+    private var lastRefreshAt = 0L
+
+    /** 进入「生活」页时才刷新，并做 60 秒节流，避免 App 启动时后台请求。 */
+    fun refreshIfStale() {
+        if (!repository.isLoggedIn) return
+        if (System.currentTimeMillis() - lastRefreshAt < 60_000L) return
+        refresh()
     }
 
     fun login(userName: String, password: String) {
@@ -127,6 +132,7 @@ class YunSportViewModel(application: Application) : AndroidViewModel(application
                     error = errors.takeIf { it.isNotEmpty() }?.joinToString("；"),
                     message = if (home != null || record != null) "已读取当前数据" else "未读取到数据",
                 )
+                lastRefreshAt = System.currentTimeMillis()
             } catch (e: Exception) {
                 failure(e, busy = false, label = null)
             }

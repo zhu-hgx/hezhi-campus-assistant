@@ -81,7 +81,10 @@ data class LiquidGlassLayout(
 class LiquidGlassEngine(
     initialSelected: Int = 0,
     autoMode: Boolean = false,
+    tabCount: Int = 4,
 ) {
+    private val maxIndex: Int = (tabCount - 1).coerceAtLeast(0)
+
     // selection capsule / lens
     var selx: Float = initialSelected.toFloat()
     var selv: Float = 0f
@@ -135,19 +138,20 @@ class LiquidGlassEngine(
      * highlight does not lag one spring step behind the page.
      */
     fun track(position: Float) {
-        val clamped = position.coerceIn(0f, 3f)
+        val clamped = position.coerceIn(0f, maxIndex.toFloat())
         selt = clamped
         selx = clamped
         selv = 0f
-        selected = kotlin.math.round(clamped).toInt().coerceIn(0, 3)
+        selected = kotlin.math.round(clamped).toInt().coerceIn(0, maxIndex)
     }
 
     fun select(index: Int) {
-        selected = index
-        selt = index.toFloat()
-        if (titleTo != index) {
+        val target = index.coerceIn(0, maxIndex)
+        selected = target
+        selt = target.toFloat()
+        if (titleTo != target) {
             titleFrom = titleTo
-            titleTo = index
+            titleTo = target
             ttx = 0f
             ttv = 0f
             ttt = 1f
@@ -372,7 +376,7 @@ class LiquidGlassEngine(
             liftt = 1f
             selk = LiquidGlassMotion.DRAG_STIFFNESS
             selc = LiquidGlassMotion.DRAG_DAMPING
-            selt = min(3f, max(0f, tabIndex(layout, x)))
+            selt = min(maxIndex.toFloat(), max(0f, tabIndex(layout, x)))
         } else {
             mode = 0
         }
@@ -382,7 +386,7 @@ class LiquidGlassEngine(
         if (mode == 1) {
             // Hard edge: the pager has no page before the first or after the last tab,
             // so the drag target must not travel into the reference's rubber-band range.
-            selt = min(3f, max(0f, tabIndex(layout, x)))
+            selt = min(maxIndex.toFloat(), max(0f, tabIndex(layout, x)))
         }
     }
 
@@ -397,7 +401,7 @@ class LiquidGlassEngine(
                 liftt = 0f
                 selk = LiquidGlassMotion.SELECTION_STIFFNESS
                 selc = LiquidGlassMotion.SELECTION_DAMPING
-                select(min(3, max(0, kotlin.math.round(selt).toInt())))
+                select(min(maxIndex, max(0, kotlin.math.round(selt).toInt())))
                 true
             }
             2 -> {

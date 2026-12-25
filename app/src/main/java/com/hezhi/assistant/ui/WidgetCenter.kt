@@ -51,6 +51,9 @@ import com.hezhi.assistant.widget.ShortcutPermissionState
 import com.hezhi.assistant.widget.WidgetData
 import com.hezhi.assistant.widget.WidgetPinSupport
 import com.hezhi.assistant.widget.WidgetRenderer
+import com.hezhi.assistant.widget.WidgetQuickActions4x2Provider
+import com.hezhi.assistant.widget.WidgetNextClass2x1Provider
+import com.hezhi.assistant.widget.WidgetDaySummary4x1Provider
 import com.hezhi.assistant.widget.WidgetSchedule2x2Provider
 import com.hezhi.assistant.widget.WidgetSchedule4x2Provider
 import com.hezhi.assistant.widget.WidgetSnapshot
@@ -62,6 +65,9 @@ private data class WidgetPreviewData(
     val snapshot: WidgetSnapshot,
     val fourByTwo: RemoteViews,
     val twoByTwo: RemoteViews,
+    val nextClass: RemoteViews,
+    val daySummary: RemoteViews,
+    val quickActions: RemoteViews,
     val isDemo: Boolean,
 )
 
@@ -96,7 +102,7 @@ fun WidgetCenterPage(
                         color = HezhiColors.Ink,
                     )
                     Text(
-                        text = "支持课表 2×2 与 4×2。今日课程结束后会自动显示明日预告；若系统桌面不支持应用内弹窗，会提供对应品牌的手动添加说明。",
+                        text = "支持常用功能 4×2（推荐）、课表 2×2 / 4×2、下一节课 2×1 与今日概览 4×1。今日课程结束后会自动显示明日预告；若系统桌面不支持应用内弹窗，会提供对应品牌的手动添加说明。",
                         style = MaterialTheme.typography.bodySmall,
                         color = HezhiColors.Titanium,
                     )
@@ -133,6 +139,9 @@ fun WidgetSetupCards(
                     snapshot = snapshot,
                     fourByTwo = WidgetRenderer.renderSchedule4x2(context, snapshot),
                     twoByTwo = WidgetRenderer.renderSchedule2x2(context, snapshot),
+                    nextClass = WidgetRenderer.renderNextClass2x1(context, snapshot),
+                    daySummary = WidgetRenderer.renderDaySummary4x1(context, snapshot),
+                    quickActions = WidgetRenderer.renderQuickActions4x2(context, snapshot),
                     isDemo = isDemo,
                 )
             }.getOrNull()
@@ -179,8 +188,21 @@ fun WidgetSetupCards(
         }
 
         WidgetOptionCard(
-            title = "课表 4×2",
+            title = "常用功能 4×2",
             badge = "推荐",
+            description = "左侧显示课程信息，右侧一键打开二维码支付、洗衣机扫码、身份码和取件码。",
+            preview = preview?.quickActions,
+            previewModifier = Modifier.fillMaxWidth().height(148.dp),
+            canAdd = preview != null,
+            onAdd = {
+                preview?.let { data ->
+                    tryAdd(WidgetQuickActions4x2Provider::class.java, data.quickActions)
+                }
+            },
+        )
+
+        WidgetOptionCard(
+            title = "课表 4×2",
             description = "双行显示接下来两节课，今日课程上完后自动切换到明日预告。",
             preview = preview?.fourByTwo,
             previewModifier = Modifier.fillMaxWidth().height(148.dp),
@@ -201,6 +223,32 @@ fun WidgetSetupCards(
             onAdd = {
                 preview?.let { data ->
                     tryAdd(WidgetSchedule2x2Provider::class.java, data.twoByTwo)
+                }
+            },
+        )
+
+        WidgetOptionCard(
+            title = "下一节课 2×1",
+            description = "窄条显示正在上课 / 下一节 / 明日预告、时间和教室。",
+            preview = preview?.nextClass,
+            previewModifier = Modifier.width(248.dp).height(74.dp),
+            canAdd = preview != null,
+            onAdd = {
+                preview?.let { data ->
+                    tryAdd(WidgetNextClass2x1Provider::class.java, data.nextClass)
+                }
+            },
+        )
+
+        WidgetOptionCard(
+            title = "今日概览 4×1",
+            description = "显示今日课程节数，以及正在上课 / 下一节的课程、时间和教室。",
+            preview = preview?.daySummary,
+            previewModifier = Modifier.fillMaxWidth().height(78.dp),
+            canAdd = preview != null,
+            onAdd = {
+                preview?.let { data ->
+                    tryAdd(WidgetDaySummary4x1Provider::class.java, data.daySummary)
                 }
             },
         )

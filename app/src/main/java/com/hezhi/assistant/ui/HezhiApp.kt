@@ -32,13 +32,12 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -78,15 +77,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hezhi.assistant.MainViewModel
 import com.hezhi.assistant.OfficialLinks
+import com.hezhi.assistant.life.pangguai.PangguaiLaundryActivity
 import com.hezhi.assistant.ui.screens.LifeScreen
 import com.hezhi.assistant.ui.screens.LearningScreen
 import com.hezhi.assistant.ui.screens.PickupScreen
+import com.hezhi.assistant.ui.PickupCenterActivity
 import com.hezhi.assistant.ui.screens.TimetableScreen
 import com.hezhi.assistant.ui.liquidglass.LiquidGlassFloatingTabBar
 import com.hezhi.assistant.ui.liquidglass.LiquidGlassTabItem
 import com.hezhi.assistant.ui.theme.AirBackground
 import androidx.compose.runtime.CompositionLocalProvider
 import com.hezhi.assistant.ui.theme.HezhiColors
+import com.hezhi.assistant.ui.MeScreen
 import com.hezhi.assistant.ui.theme.LocalLowDeviceMode
 import com.hezhi.assistant.ui.theme.HezhiPageTokens
 import kotlinx.coroutines.Job
@@ -104,6 +106,7 @@ private val navItems = listOf(
     NavItem("学习", Icons.Rounded.AutoStories),
     NavItem("取件", Icons.Rounded.Inventory2),
     NavItem("生活", Icons.Rounded.Spa),
+    NavItem("我的", Icons.Rounded.Person),
 )
 
 private val liquidGlassTabs = navItems.map { LiquidGlassTabItem(it.label, it.icon) }
@@ -229,11 +232,30 @@ fun HezhiApp(
     LaunchedEffect(tabRequest?.id) {
         tabRequest?.let { openTab(it.tab) }
     }
+    val launchContext = LocalContext.current
     val handleQuickAction: (String) -> Unit = { action ->
         when (action) {
             "campus_card" -> {
                 campusCardRequestId = System.nanoTime()
                 openTab(3)
+            }
+            "laundry" -> {
+                openTab(3)
+                runCatching {
+                    launchContext.startActivity(
+                        Intent(launchContext, PangguaiLaundryActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                    )
+                }
+            }
+            "identity_code" -> {
+                openTab(2)
+                runCatching {
+                    launchContext.startActivity(
+                        PickupCenterActivity.intent(launchContext, PickupCenterActivity.TAB_IDENTITY)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                    )
+                }
             }
             "pickup" -> openTab(2)
             "learning" -> openTab(1)
@@ -247,7 +269,6 @@ fun HezhiApp(
     var timetableOverlayVisible by remember { mutableStateOf(false) }
     var pickupOverlayVisible by remember { mutableStateOf(false) }
     var lifeOverlayVisible by remember { mutableStateOf(false) }
-    val settingsOrigin = rememberOriginHandle()
     val settingsOverlayStack = remember { mutableStateListOf<SettingsOverlayEntry>() }
     val settingsClosing = remember { mutableStateListOf<Int>() }
     var nextSettingsOverlayId by remember { mutableIntStateOf(1) }
@@ -309,9 +330,27 @@ fun HezhiApp(
                     active = currentIndex == 2,
                     onOverlayVisibilityChange = { pickupOverlayVisible = it },
                 )
-                else -> LifeScreen(
+                3 -> LifeScreen(
                     onOverlayVisibilityChange = { lifeOverlayVisible = it },
                     campusCardRequestId = campusCardRequestId,
+                    active = currentIndex == 3,
+                )
+                else -> MeScreen(
+                    viewModel = viewModel,
+                    active = currentIndex == 4,
+                    onQuickAction = handleQuickAction,
+                    onOpenQuickActions = { origin ->
+                        pushSettingsOverlay(SettingsOverlay.QuickActions, origin)
+                    },
+                    onOpenWidgets = { origin ->
+                        pushSettingsOverlay(SettingsOverlay.Widgets, origin)
+                    },
+                    onOpenSettings = { origin ->
+                        pushSettingsOverlay(SettingsOverlay.Settings, origin)
+                    },
+                    onOpenAbout = { origin ->
+                        pushSettingsOverlay(SettingsOverlay.About, origin)
+                    },
                 )
             }
         }
@@ -341,11 +380,6 @@ fun HezhiApp(
                 modifier = Modifier.weight(1f),
             )
         }
-            SettingsOrb(
-                solid = lowDevice,
-                onClick = { pushSettingsOverlay(SettingsOverlay.Menu, settingsOrigin.center()) },
-                modifier = Modifier.trackOrigin(settingsOrigin),
-            )
         }
         }
         if (!timetableOverlayVisible && !pickupOverlayVisible && !lifeOverlayVisible && !message.isNullOrBlank()) {
@@ -391,7 +425,8 @@ fun HezhiApp(
                         SettingsOverlay.QuickActions -> QuickActionsSheet(
                             onDismiss = { closeTopSettingsOverlay() },
                             onAction = { action ->
-                                closeTopSettingsOverlay()
+                                settingsOverlayStack.clear()
+                                settingsClosing.clear()
                                 handleQuickAction(action)
                             },
                         )
@@ -523,34 +558,6 @@ private fun GlassBottomBar(
 }
 
 @Composable
-private fun SettingsOrb(
-    solid: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val shape = CircleShape
-    Box(
-        modifier = Modifier
-            .then(modifier)
-            .padding(bottom = 4.dp)
-            .size(56.dp)
-            .then(if (solid) Modifier else Modifier.shadow(12.dp, shape, clip = false))
-            .clip(shape)
-            .background(if (solid) HezhiColors.Paper else HezhiColors.Paper.copy(alpha = 0.92f))
-            .border(1.dp, HezhiColors.Paper.copy(alpha = if (solid) 0.4f else 0.9f), shape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.Settings,
-            contentDescription = "更多",
-            tint = HezhiColors.Ink,
-            modifier = Modifier.size(24.dp),
-        )
-    }
-}
-
-@Composable
 private fun SettingsMenuSheet(
     onDismiss: () -> Unit,
     onOpenQuickActions: (Offset) -> Unit,
@@ -590,6 +597,12 @@ private fun QuickActionsSheet(
         }
         MenuRow("取件码", "查看快递与待取包裹") {
             onAction("pickup")
+        }
+        MenuRow("洗衣机扫码", "直接打开原生洗衣机扫码页") {
+            onAction("laundry")
+        }
+        MenuRow("身份码", "直接打开快递平台中心的身份码页") {
+            onAction("identity_code")
         }
         MenuRow("学习通待办", "查看作业、考试、签到与通知") {
             onAction("learning")

@@ -1,5 +1,6 @@
 package com.hezhi.assistant.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Shield
@@ -20,6 +22,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -28,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.hezhi.assistant.MainViewModel
@@ -98,10 +102,11 @@ fun SettingsSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     AccentStyle.entries.forEach { style ->
-                        TagChip(
-                            text = style.label,
+                        AccentOptionChip(
+                            style = style,
                             selected = accent == style,
                             onClick = { viewModel.setAccentStyle(style) },
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
@@ -163,7 +168,7 @@ fun SettingsSheet(
             SettingsLinkRow(
                 icon = Icons.Outlined.Widgets,
                 title = "添加桌面小组件",
-                subtitle = "把课表 2×2 / 4×2 添加到桌面，兼容主流手机系统",
+                subtitle = "把常用功能 4×2、课表 2×2 / 4×2 等添加到桌面",
                 onClick = onOpenWidgets,
             )
             SettingsDivider()
@@ -183,6 +188,47 @@ fun SettingsSheet(
         )
         Spacer(Modifier.height(8.dp))
         DiagnosticsGroup(viewModel)
+    }
+}
+
+@Composable
+private fun AccentOptionChip(
+    style: AccentStyle,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val swatch = when (style) {
+        AccentStyle.Blue -> Color(0xFF174B8E)
+        AccentStyle.Jade -> Color(0xFF167A58)
+        AccentStyle.Amber -> Color(0xFF9A6800)
+    }
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(50),
+        color = if (selected) HezhiPageTokens.PrimaryButtonContainer else HezhiPageTokens.CardBackground,
+        contentColor = if (selected) HezhiPageTokens.PrimaryButton else HezhiColors.Titanium,
+        border = if (selected) null else BorderStroke(HezhiPageTokens.StrokeWidth, HezhiPageTokens.Border),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(12.dp)
+                    .clip(CircleShape)
+                    .background(swatch),
+            )
+            Spacer(Modifier.size(6.dp))
+            Text(
+                text = style.label,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+            )
+        }
     }
 }
 

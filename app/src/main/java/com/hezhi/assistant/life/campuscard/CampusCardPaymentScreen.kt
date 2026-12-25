@@ -393,7 +393,7 @@ private fun CampusCardQrDialog(
                 .fillMaxWidth()
                 .padding(horizontal = 22.dp),
             shape = RoundedCornerShape(26.dp),
-            color = Color.White,
+            color = HezhiColors.Paper,
             shadowElevation = 10.dp,
         ) {
             Column(

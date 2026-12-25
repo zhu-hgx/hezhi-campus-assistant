@@ -62,6 +62,9 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
         val ALL_PROVIDERS: List<Class<out AppWidgetProvider>> = listOf(
             WidgetSchedule2x2Provider::class.java,
             WidgetSchedule4x2Provider::class.java,
+            WidgetNextClass2x1Provider::class.java,
+            WidgetDaySummary4x1Provider::class.java,
+            WidgetQuickActions4x2Provider::class.java,
         )
 
         fun anyBound(context: Context): Boolean {
@@ -78,3 +81,12 @@ class WidgetSchedule2x2Provider : BaseWidgetProvider()
 
 /** 课表 4×2：双行课程 / 明日预告 */
 class WidgetSchedule4x2Provider : BaseWidgetProvider()
+
+/** 下一节课 2×1：正在上课 / 下一节 / 明日预告 */
+class WidgetNextClass2x1Provider : BaseWidgetProvider()
+
+/** 今日概览 4×1：今日课程节数与下一节 */
+class WidgetDaySummary4x1Provider : BaseWidgetProvider()
+
+/** 常用功能 4×2：课程信息 + 二维码支付 / 洗衣机扫码 / 身份码。 */
+class WidgetQuickActions4x2Provider : BaseWidgetProvider()

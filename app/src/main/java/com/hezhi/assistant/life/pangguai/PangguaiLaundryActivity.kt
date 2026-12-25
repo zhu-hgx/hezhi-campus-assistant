@@ -65,6 +65,7 @@ import com.hezhi.assistant.ui.GlassCard
 import com.hezhi.assistant.ui.GlassIconButton
 import com.hezhi.assistant.ui.HezhiSecondaryButton
 import com.hezhi.assistant.ui.HezhiTextField
+import com.hezhi.assistant.ui.theme.HezhiAppearance
 import com.hezhi.assistant.ui.theme.HezhiColors
 import com.hezhi.assistant.ui.theme.HezhiTheme
 import java.io.File
@@ -76,9 +77,18 @@ import java.io.File
 class PangguaiLaundryActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val darkBars = HezhiAppearance.darkMode
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
+            statusBarStyle = if (darkBars) {
+                SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+            },
+            navigationBarStyle = if (darkBars) {
+                SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+            },
         )
         setContent {
             HezhiTheme {

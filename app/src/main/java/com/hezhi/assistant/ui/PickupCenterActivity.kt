@@ -53,6 +53,7 @@ import com.fengkao.timetable.ui.pickup.IdCodeViewModel
 import com.fengkao.timetable.ui.pickup.PickupAccountScreen
 import com.fengkao.timetable.ui.pickup.PickupIdCode
 import com.hezhi.assistant.ui.theme.AirBackground
+import com.hezhi.assistant.ui.theme.HezhiAppearance
 import com.hezhi.assistant.ui.theme.HezhiColors
 import com.hezhi.assistant.ui.theme.HezhiTheme
 import com.hezhi.assistant.ui.theme.LocalLowDeviceMode
@@ -70,15 +71,24 @@ import kotlin.math.abs
 class PickupCenterActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val darkBars = HezhiAppearance.darkMode
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(
-                android.graphics.Color.TRANSPARENT,
-                android.graphics.Color.TRANSPARENT,
-            ),
-            navigationBarStyle = SystemBarStyle.light(
-                android.graphics.Color.TRANSPARENT,
-                android.graphics.Color.TRANSPARENT,
-            ),
+            statusBarStyle = if (darkBars) {
+                SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(
+                    android.graphics.Color.TRANSPARENT,
+                    android.graphics.Color.TRANSPARENT,
+                )
+            },
+            navigationBarStyle = if (darkBars) {
+                SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(
+                    android.graphics.Color.TRANSPARENT,
+                    android.graphics.Color.TRANSPARENT,
+                )
+            },
         )
         val initialTab = intent.getIntExtra(EXTRA_TAB, TAB_EXPRESS).coerceIn(0, 2)
         setContent {

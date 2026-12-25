@@ -11,4 +11,10 @@
     <string name="shortcut_campus_card">一卡通付款码</string>
     <string name="shortcut_pickup">取件码</string>
     <string name="shortcut_learning">学习通待办</string>
+    <string name="widget_next_class_label">下一节课 2×1</string>
+    <string name="widget_next_class_description">正在上课、下一节或明日预告，显示时间与教室</string>
+    <string name="widget_day_summary_label">今日概览 4×1</string>
+    <string name="widget_day_summary_description">今日课程节数、下一节课程与教室</string>
+    <string name="widget_quick_actions_label">常用功能 4×2</string>
+    <string name="widget_quick_actions_description">课程信息与二维码支付、洗衣机扫码、身份码快捷入口</string>
 </resources>

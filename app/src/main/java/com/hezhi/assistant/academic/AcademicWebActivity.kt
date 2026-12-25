@@ -51,6 +51,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.hezhi.assistant.ui.GlassIconButton
 import com.hezhi.assistant.ui.HezhiPrimaryButton
 import com.hezhi.assistant.ui.HezhiSecondaryButton
+import com.hezhi.assistant.ui.theme.HezhiAppearance
 import com.hezhi.assistant.ui.theme.HezhiColors
 import com.hezhi.assistant.ui.theme.HezhiPageTokens
 import com.hezhi.assistant.ui.theme.HezhiTheme
@@ -128,9 +129,18 @@ class AcademicWebActivity : ComponentActivity() {
         wantTermStart = intent.getBooleanExtra(EXTRA_WANT_TERM_START, false)
         forceLogin = intent.getBooleanExtra(EXTRA_FORCE_LOGIN, false)
 
+        val darkBars = HezhiAppearance.darkMode
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
+            statusBarStyle = if (darkBars) {
+                SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+            },
+            navigationBarStyle = if (darkBars) {
+                SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+            },
         )
 
         val expectedToken = WebVpnToken.forHost(AcademicDefaults.SERVICE_AUTHORITY)

@@ -37,6 +37,11 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -76,6 +81,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -103,6 +109,7 @@ import com.hezhi.assistant.academic.AcademicStatus
 import com.hezhi.assistant.academic.AcademicTerm
 import com.hezhi.assistant.academic.AcademicTermCard
 import com.hezhi.assistant.academic.AcademicWebActivity
+import com.hezhi.assistant.learning.SessionStore
 import com.hezhi.assistant.data.Course
 import com.hezhi.assistant.data.CourseSlot
 import com.hezhi.assistant.data.CourseSources
@@ -129,16 +136,17 @@ import com.hezhi.assistant.ui.RevealDialogScaffold
 import com.hezhi.assistant.ui.RevealLayer
 import com.hezhi.assistant.ui.RevealPageScaffold
 import com.hezhi.assistant.ui.RevealPlacement
-import com.hezhi.assistant.ui.ScreenHeader
 import com.hezhi.assistant.ui.SectionHeading
 import com.hezhi.assistant.ui.rememberOriginHandle
 import com.hezhi.assistant.ui.trackOrigin
 import com.hezhi.assistant.ui.TagChip
+import com.hezhi.assistant.ui.TimetableAgenda
+import com.hezhi.assistant.ui.AgendaModeToggle
 import com.hezhi.assistant.ui.TodayCoursesCard
-import com.hezhi.assistant.ui.TodayOverviewCard
 import com.hezhi.assistant.ui.WheelTimePicker
 import com.hezhi.assistant.ui.coursePalette
 import com.hezhi.assistant.ui.theme.HezhiColors
+import com.hezhi.assistant.ui.theme.LocalLowDeviceMode
 import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
@@ -148,6 +156,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.max
+import kotlinx.coroutines.launch
 
 private data class CourseDetailTarget(
     val timetableId: String,
@@ -264,6 +273,7 @@ fun TimetableScreen(
     var nextOverlayId by remember { mutableIntStateOf(1) }
     var periodEditorState by remember { mutableStateOf<PeriodEditorState?>(null) }
     var importOverlayOutcome by remember { mutableStateOf<TimetableImportOutcome?>(null) }
+    var semesterTarget by remember { mutableStateOf<Timetable?>(null) }
     var pendingImportOrigin by remember { mutableStateOf(Offset.Zero) }
     val menuButtonOrigin = rememberOriginHandle()
     fun pushOverlay(page: TimetableOverlay, origin: Offset) {
@@ -313,6 +323,7 @@ fun TimetableScreen(
                 viewModel.dismissImportSheet()
                 importOverlayOutcome = null
             }
+            TimetableOverlay.Semester -> semesterTarget = null
             else -> Unit
         }
     }
@@ -323,6 +334,7 @@ fun TimetableScreen(
         courseEditor = null
         courseDetailTarget = null
         importOverlayOutcome = null
+        semesterTarget = null
         viewModel.dismissImportSheet()
     }
     LaunchedEffect(overlayStack.isNotEmpty(), courseDetailTarget != null) {
@@ -332,7 +344,24 @@ fun TimetableScreen(
         onDispose { onOverlayVisibilityChange(false) }
     }
     val showLunar by viewModel.showLunar.collectAsState()
-    val dayView by viewModel.dayView.collectAsState()
+    val session by viewModel.session.collectAsState()
+    val agendaPagerState = rememberPagerState(initialPage = 0, pageCount = { 2 })
+    val agendaScope = rememberCoroutineScope()
+    val agendaMode = agendaPagerState.currentPage == 0
+    val agendaSpec = if (LocalLowDeviceMode.current) snap() else tween<Float>(300, easing = LinearOutSlowInEasing)
+    fun selectAgenda(agenda: Boolean) {
+        agendaScope.launch {
+            agendaPagerState.animateScrollToPage(
+                page = if (agenda) 0 else 1,
+                animationSpec = agendaSpec,
+            )
+        }
+    }
+    val learningPending = if (session.mode == SessionStore.MODE_NONE) {
+        null
+    } else {
+        learningTasks.count { !it.completed }
+    }
     val remindEnabled by viewModel.classRemindEnabled.collectAsState()
     val remindMinutes by viewModel.classRemindMinutes.collectAsState()
     val countdownEnabled by viewModel.countdownEnabled.collectAsState()
@@ -380,7 +409,8 @@ fun TimetableScreen(
     }
 
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val timetableListState = rememberLazyListState()
+    val agendaListState = rememberLazyListState()
+    val weekListState = rememberLazyListState()
     val sortedCourses = courses.sortedWith(
         compareBy<Course> { it.weekday }.thenBy { it.startPeriod }.thenBy { it.name }
     )
@@ -488,6 +518,13 @@ fun TimetableScreen(
                 }
             }
         }
+        if (created != null) {
+            pushOverlay(TimetableOverlay.Manage, menuButtonOrigin.center())
+            if (created.isCurrent && created.semesterStart.isNullOrBlank()) {
+                semesterTarget = created
+                pushOverlay(TimetableOverlay.Semester, menuButtonOrigin.center())
+            }
+        }
     }
 
     fun launchSync(year: Int, termNo: Int, wantTermStart: Boolean, forceLogin: Boolean) {
@@ -529,137 +566,185 @@ fun TimetableScreen(
                 .fillMaxWidth()
                 .padding(horizontal = HezhiPageTokens.ContentPadding),
         ) {
-            ScreenHeader(
-                eyebrow = "合肥职业技术学院",
-                title = "课程表",
-                subtitle = when {
-                    currentTimetable == null ->
-                        "从右上角「+」导入或新建课表"
-                    courses.isEmpty() && academicStatus.loggedIn ->
-                        "「${currentTimetable.name}」暂无课程 · 点击右上角「+」获取课表"
-                    courses.isEmpty() ->
-                        "「${currentTimetable.name}」暂无课程 · 右上角「+」导入，或到课表管理添加"
-                    else -> "「${currentTimetable.name}」· 已保存 ${courses.size} 门课程 · 第 $week 周"
-                },
-                actions = {
-                    GlassIconButton(
-                        icon = Icons.Rounded.Add,
-                        contentDescription = "课程操作",
-                        onClick = { pushOverlay(TimetableOverlay.Menu, menuButtonOrigin.center()) },
-                        modifier = Modifier.trackOrigin(menuButtonOrigin),
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "课程表",
+                        style = MaterialTheme.typography.displayLarge,
+                        color = HezhiColors.Ink,
                     )
-                },
-            )
-            Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = when {
+                            currentTimetable == null ->
+                                "从右上角「+」导入或新建课表"
+                            courses.isEmpty() && academicStatus.loggedIn ->
+                                "「${currentTimetable.name}」暂无课程 · 点击右上角「+」获取课表"
+                            courses.isEmpty() ->
+                                "「${currentTimetable.name}」暂无课程 · 右上角「+」导入，或到课表管理添加"
+                            else -> "「${currentTimetable.name}」· 已保存 ${courses.size} 门课程 · 第 $week 周"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = HezhiColors.Titanium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                AgendaModeToggle(
+                    agendaMode = agendaMode,
+                    onAgendaChange = { selectAgenda(it) },
+                )
+                Spacer(Modifier.width(8.dp))
+                GlassIconButton(
+                    icon = Icons.Rounded.Add,
+                    contentDescription = "课程操作",
+                    onClick = { pushOverlay(TimetableOverlay.Menu, menuButtonOrigin.center()) },
+                    modifier = Modifier.trackOrigin(menuButtonOrigin),
+                )
+            }
+            Spacer(Modifier.height(6.dp))
         }
 
-        LazyColumn(
-            state = timetableListState,
+        HorizontalPager(
+            state = agendaPagerState,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentPadding = PaddingValues(
-                start = HezhiPageTokens.ContentPadding,
-                end = HezhiPageTokens.ContentPadding,
-                top = 4.dp,
-                bottom = navBottom + 110.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(HezhiPageTokens.ItemSpacing),
-        ) {
-        if (showOverview) {
-            item {
-                TodayOverviewCard(
-                    courses = courses,
-                    semesterStart = semesterStart,
-                    periods = periodTimes,
-                    learningPending = learningTasks.count { !it.completed },
-                    onQuickAction = onQuickAction,
-                )
-            }
-        }
-        if (courses.isEmpty()) {
-            item {
-                EmptyStateCard(
-                    icon = Icons.Rounded.CalendarMonth,
-                    title = "还没有课程",
-                    message = "从右上角 + 导入课表；已有课表时可在「课表管理 → 编辑」点击空白格手动添加。每次导入都会新建独立课表。",
-                )
-            }
-        } else {
-            item {
-                CalendarSection(
-                    selectedDate = picked,
-                    today = today,
-                    week = week,
-                    semesterStart = semesterStart,
-                    courses = courses,
-                    periodTimes = periodTimes,
-                    monthView = viewModel.calendarMonthView.collectAsState().value,
-                    onMonthViewChange = viewModel::setCalendarMonthView,
-                    onSelectDate = { selectedDate = it.toString() },
-                    onShiftWeek = { delta ->
-                        selectedDate = picked.plusWeeks(delta.toLong()).toString()
-                    },
-                    onShiftMonth = { delta ->
-                        val first = picked.withDayOfMonth(1).plusMonths(delta.toLong())
-                        val targetDay = minOf(picked.dayOfMonth, first.lengthOfMonth())
-                        selectedDate = first.withDayOfMonth(targetDay).toString()
-                    },
-                    showLunar = showLunar,
-                    onTitleClick = { origin -> pushOverlay(TimetableOverlay.DateJump, origin) },
-                    weekGridView = !dayView,
-                    onToggleView = { viewModel.setDayView(!dayView) },
-                    onMore = { origin -> pushOverlay(TimetableOverlay.Menu, origin) },
-                )
-            }
-            if (!dayView) {
-                item {
-                    SectionHeading(title = "周课表", trailing = "第 $week 周")
+            userScrollEnabled = false,
+            beyondViewportPageCount = 1,
+            key = { it },
+        ) { page ->
+            if (page == 0) {
+                LazyColumn(
+                    state = agendaListState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = HezhiPageTokens.ContentPadding,
+                        end = HezhiPageTokens.ContentPadding,
+                        top = 4.dp,
+                        bottom = navBottom + 110.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(HezhiPageTokens.ItemSpacing),
+                ) {
+                    if (courses.isEmpty()) {
+                        item {
+                            EmptyStateCard(
+                                icon = Icons.Rounded.CalendarMonth,
+                                title = "还没有课程",
+                                message = "从右上角 + 导入课表；已有课表时可在「课表管理 → 编辑」点击空白格手动添加。每次导入都会新建独立课表。",
+                            )
+                        }
+                    } else {
+                        item {
+                            TimetableAgenda(
+                                selectedDate = picked,
+                                today = today,
+                                week = week,
+                                semesterStart = semesterStart,
+                                weekStart = weekStart,
+                                courses = courses,
+                                periodTimes = periodTimes,
+                                showOverview = showOverview,
+                                learningPending = learningPending,
+                                onSelectDate = { selectedDate = it.toString() },
+                                onOpenCourse = { course, origin -> openCourseDetail(course, origin) },
+                                onQuickAction = onQuickAction,
+                                onDateJump = { origin -> pushOverlay(TimetableOverlay.DateJump, origin) },
+                            )
+                        }
+                        item {
+                            Text(
+                                text = "提示：学号密码、网页登录或图片导入都会新建独立课表；可在「课表管理」切换当前或编辑课程。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = HezhiColors.Titanium2,
+                                modifier = Modifier.padding(horizontal = 4.dp),
+                            )
+                        }
+                    }
                 }
-            }
-            item {
-                if (dayView) {
-                    SingleDaySchedule(
-                        date = picked,
-                        week = CourseWeeks.currentWeek(semesterStart, picked) ?: week,
-                        courses = courses,
-                        periods = visiblePeriodTimes,
-                        rule = periodRule,
-                        onPeriodClick = { origin -> openCurrentPeriodSettings(origin) },
-                        onCourseClick = { course, origin ->
-                            openCourseDetail(course, origin)
-                        },
-                    )
-                } else {
-                    WeekScheduleGrid(
-                        courses = weekCourses,
-                        week = week,
-                        weekStartDate = weekStart,
-                        selectedDate = picked,
-                        today = today,
-                        showWeekend = showWeekend,
-                        periods = visiblePeriodTimes,
-                        rule = periodRule,
-                        onPeriodClick = { origin -> openCurrentPeriodSettings(origin) },
-                        onCourseClick = { course, origin ->
-                            openCourseDetail(course, origin)
-                        },
-                    )
+            } else {
+                LazyColumn(
+                    state = weekListState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = HezhiPageTokens.ContentPadding,
+                        end = HezhiPageTokens.ContentPadding,
+                        top = 4.dp,
+                        bottom = navBottom + 110.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(HezhiPageTokens.ItemSpacing),
+                ) {
+                    if (courses.isEmpty()) {
+                        item {
+                            EmptyStateCard(
+                                icon = Icons.Rounded.CalendarMonth,
+                                title = "还没有课程",
+                                message = "从右上角 + 导入课表；已有课表时可在「课表管理 → 编辑」点击空白格手动添加。每次导入都会新建独立课表。",
+                            )
+                        }
+                    } else {
+                        item {
+                            CalendarSection(
+                                selectedDate = picked,
+                                today = today,
+                                week = week,
+                                semesterStart = semesterStart,
+                                courses = courses,
+                                periodTimes = periodTimes,
+                                monthView = viewModel.calendarMonthView.collectAsState().value,
+                                onMonthViewChange = viewModel::setCalendarMonthView,
+                                onSelectDate = { selectedDate = it.toString() },
+                                onShiftWeek = { delta ->
+                                    selectedDate = picked.plusWeeks(delta.toLong()).toString()
+                                },
+                                onShiftMonth = { delta ->
+                                    val first = picked.withDayOfMonth(1).plusMonths(delta.toLong())
+                                    val targetDay = minOf(picked.dayOfMonth, first.lengthOfMonth())
+                                    selectedDate = first.withDayOfMonth(targetDay).toString()
+                                },
+                                showLunar = showLunar,
+                                onTitleClick = { origin -> pushOverlay(TimetableOverlay.DateJump, origin) },
+                                weekGridView = true,
+                                onToggleView = { selectAgenda(true) },
+                                onMore = { origin -> pushOverlay(TimetableOverlay.Menu, origin) },
+                            )
+                        }
+                        item {
+                            SectionHeading(title = "周课表", trailing = "第 $week 周")
+                        }
+                        item {
+                            WeekScheduleGrid(
+                                courses = weekCourses,
+                                week = week,
+                                weekStartDate = weekStart,
+                                selectedDate = picked,
+                                today = today,
+                                showWeekend = showWeekend,
+                                periods = visiblePeriodTimes,
+                                rule = periodRule,
+                                onPeriodClick = { origin -> openCurrentPeriodSettings(origin) },
+                                onCourseClick = { course, origin ->
+                                    openCourseDetail(course, origin)
+                                },
+                            )
+                        }
+                        item {
+                            Text(
+                                text = "提示：学号密码、网页登录或图片导入都会新建独立课表；可在「课表管理」切换当前或编辑课程。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = HezhiColors.Titanium2,
+                                modifier = Modifier.padding(horizontal = 4.dp),
+                            )
+                        }
+                    }
                 }
-            }
-            item {
-                Text(
-                    text = "提示：学号密码、网页登录或图片导入都会新建独立课表；可在「课表管理」切换当前或编辑课程。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = HezhiColors.Titanium2,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
             }
         }
     }
-
-    }
-
 
     overlayStack.forEach { entry ->
         val page = entry.page
@@ -693,7 +778,6 @@ fun TimetableScreen(
                             viewModel.importSample()
                         },
                         onManage = { origin -> pushOverlay(TimetableOverlay.Manage, origin) },
-                        onSemester = { origin -> pushOverlay(TimetableOverlay.Semester, origin) },
                         remind = remindEnabled,
                         remindMinutes = remindMinutes,
                         tailMinutes = tailMinutes,
@@ -739,9 +823,21 @@ fun TimetableScreen(
                         onEdit = { table, origin ->
                             pushOverlay(TimetableOverlay.EditTimetable(table.id), origin)
                         },
-                        onSetCurrent = { viewModel.setCurrentTimetable(it.id) },
+                        onSetCurrent = { table, origin ->
+                            val needsSemester = table.semesterStart.isNullOrBlank()
+                            viewModel.setCurrentTimetable(table.id)
+                            if (needsSemester) {
+                                semesterTarget = table
+                                pushOverlay(TimetableOverlay.Semester, origin)
+                            }
+                        },
+                        onSetSemester = { table, origin ->
+                            if (!table.isCurrent) viewModel.setCurrentTimetable(table.id)
+                            semesterTarget = table
+                            pushOverlay(TimetableOverlay.Semester, origin)
+                        },
                         onRename = { table, name -> viewModel.renameTimetable(table.id, name) },
-                        onDelete = { viewModel.deleteTimetable(it.id) },
+                        onDelete = { table -> viewModel.deleteTimetable(table.id) },
                     )
 
                     is TimetableOverlay.EditTimetable -> {
@@ -826,7 +922,19 @@ fun TimetableScreen(
                     TimetableOverlay.DirectSync -> AcademicDirectSyncSheet(
                         viewModel = viewModel,
                         status = academicStatus,
-                        onDismiss = { closeTopOverlay() },
+                        onDismiss = {
+                            val success = viewModel.academicDirectSync.value.success == true
+                            clearAllOverlays()
+                            viewModel.clearAcademicDirectSyncState()
+                            if (success) {
+                                pushOverlay(TimetableOverlay.Manage, menuButtonOrigin.center())
+                                val current = viewModel.timetables.value.firstOrNull { it.isCurrent }
+                                if (current != null && current.semesterStart.isNullOrBlank()) {
+                                    semesterTarget = current
+                                    pushOverlay(TimetableOverlay.Semester, menuButtonOrigin.center())
+                                }
+                            }
+                        },
                         onWebSync = { year, termNo ->
                             viewModel.clearAcademicDirectSyncState()
                             clearAllOverlays()
@@ -843,7 +951,15 @@ fun TimetableScreen(
                             },
                             onSaveNew = {
                                 val ok = viewModel.confirmImport()
-                                if (ok) closeTopOverlay()
+                                if (ok) {
+                                    clearAllOverlays()
+                                    pushOverlay(TimetableOverlay.Manage, menuButtonOrigin.center())
+                                    val newest = viewModel.timetables.value.maxByOrNull { it.createdAt }
+                                    if (newest?.isCurrent == true && newest.semesterStart.isNullOrBlank()) {
+                                        semesterTarget = newest
+                                        pushOverlay(TimetableOverlay.Semester, menuButtonOrigin.center())
+                                    }
+                                }
                                 ok
                             },
                             onManualAdd = { origin ->
@@ -855,10 +971,16 @@ fun TimetableScreen(
                     }
 
                     TimetableOverlay.Semester -> SemesterStartOverlay(
-                        initial = semesterStart,
+                        initial = semesterTarget?.semesterStart
+                            ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                            ?: semesterStart,
                         onDismiss = { closeTopOverlay() },
                         onSave = {
+                            semesterTarget?.let { target ->
+                                if (!target.isCurrent) viewModel.setCurrentTimetable(target.id)
+                            }
                             viewModel.setSemesterStart(it)
+                            semesterTarget = null
                             closeTopOverlay()
                         },
                     )
@@ -999,7 +1121,6 @@ private fun CourseActionSheet(
     onImport: (Offset) -> Unit,
     onSample: (Offset) -> Unit,
     onManage: (Offset) -> Unit,
-    onSemester: (Offset) -> Unit,
     remind: Boolean,
     remindMinutes: Int,
     tailMinutes: Int,
@@ -1034,9 +1155,8 @@ private fun CourseActionSheet(
                 Text("试用示例", color = HezhiPageTokens.PrimaryButton)
             }
         }
-        ActionRow("课表管理", "管理多张课表、切换当前课表、编辑课程", onManage)
+        ActionRow("课表管理", "切换当前课表、修改开学时间、编辑课程", onManage)
         Text("课表", style = MaterialTheme.typography.labelMedium, color = HezhiColors.Titanium)
-        ActionRow("修改开学日期", "设置当前课表的开学日期，用来计算第几周", onSemester)
         SwitchRow("课前上课提醒", "提前 $remindMinutes 分钟发出提醒", remind, onRemind)
         MinuteInputRow(
             title = "课前提前量",
@@ -2011,7 +2131,7 @@ private fun WeekNavCard(
         ) {
             Text(
                 text = when {
-                    semesterStart == null -> "开学日期在右上角 +"
+                    semesterStart == null -> "可在「课表管理」中修改开学时间"
                     currentWeek == null -> "开学日期在当前日期之后"
                     else -> "本周是第 $currentWeek 周"
                 },

@@ -7,4 +7,5 @@ object SettingsKeys {
     const val SHOW_OVERVIEW = "timetable_show_overview"
     const val PICKUP_NOTIFY = "pickup_notify_enabled"
     const val LEARNING_NOTIFY = "learning_notify_enabled"
+    const val AVATAR_PATH = "profile_avatar_path"
 }

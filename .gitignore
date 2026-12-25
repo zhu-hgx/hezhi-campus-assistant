@@ -13,5 +13,10 @@ captures/
 # Local-only third-party reference checkouts
 reference/
 
+# Signing secrets (never commit)
+keystore.properties
+*.jks
+*.keystore
+
 # Local device data
 .DS_Store

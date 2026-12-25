@@ -24,6 +24,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.hezhi.assistant.data.Course
 import com.hezhi.assistant.timetable.CourseOccurrence
 import com.hezhi.assistant.timetable.CourseSchedule
@@ -52,10 +55,13 @@ fun TodayOverviewCard(
     modifier: Modifier = Modifier,
 ) {
     var expanded by rememberSaveable { mutableStateOf(true) }
-    val now by produceState(initialValue = LocalDateTime.now()) {
-        while (true) {
-            value = LocalDateTime.now()
-            delay(30_000)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val now by produceState(initialValue = LocalDateTime.now(), lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                value = LocalDateTime.now()
+                delay(30_000)
+            }
         }
     }
     val today = now.toLocalDate()

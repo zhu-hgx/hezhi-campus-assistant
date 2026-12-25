@@ -180,7 +180,7 @@ fun PickupScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                userScrollEnabled = !reduceMotion,
+                userScrollEnabled = false,
                 beyondViewportPageCount = 1,
                 key = { it },
             ) { index ->

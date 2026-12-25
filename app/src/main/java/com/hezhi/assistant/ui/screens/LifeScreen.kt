@@ -120,6 +120,7 @@ import java.util.Locale
 fun LifeScreen(
     onOverlayVisibilityChange: (Boolean) -> Unit = {},
     campusCardRequestId: Long = 0L,
+    active: Boolean = true,
 ) {
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 3 })
     val scope = rememberCoroutineScope()
@@ -136,6 +137,12 @@ fun LifeScreen(
         if (campusCardOpen) campusCardClosing = true
     }
 
+    LaunchedEffect(active) {
+        if (active) {
+            pangguaiVm.refreshIfStale()
+            yunSportVm.refreshIfStale()
+        }
+    }
     LaunchedEffect(campusCardOpen) { onOverlayVisibilityChange(campusCardOpen) }
     LaunchedEffect(campusCardRequestId) {
         if (campusCardRequestId > 0L) {
